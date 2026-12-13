@@ -315,3 +315,15 @@ Also preserve the actual Claude responses, reviewer findings and verification ou
 Focus on completing the README, requirements coverage, simplification and final verification. Follow our existing development workflow and preserve the actual responses and verification outputs. Avoid unnecessary refactoring, dependencies and scope expansion.
 Let me know if there are any missing requirements or blockers.
 ```
+
+## Prompt 34: 2026-12-13 17:48:43
+
+```text
+Add a compact Development Timeline section at the bottom of README.md using GitHub badges and a simple table. Retrieve the first and latest commit timestamps and commit count directly from Git history, and calculate the elapsed time up to the completion of this task. Distinguish elapsed time from tracked development time and highlight completed phases, passing tests and business logic coverage using actual project data. Keep it clean and concise.
+```
+
+## Prompt 36: 2026-12-13 17:55:32
+
+```text
+Review the time-tracking logic and development log. The tracked time currently excludes my manual reviews, planning, testing and discussions between Claude turns. Update the README and development log to distinguish the total development window from logged Claude working time. Check for timer resets and incomplete measurements without inventing missing durations. Keep it simple and do not commit yet.
+```

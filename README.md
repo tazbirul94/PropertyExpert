@@ -222,3 +222,16 @@ tests/DamageAssessment.IntegrationTests  real PostgreSQL, HTTP pipeline, concurr
 docs/                                Plan, business rules, requirements, development log, AI prompts and responses
 scripts/                             check-architecture, bl-coverage, code-fingerprint, turn-time, log-response
 ```
+
+## Development timeline
+
+![Window](https://img.shields.io/badge/window-5%20h%2057%20min-blue) ![Logged](https://img.shields.io/badge/logged%20Claude%20time-2h%2040m-brightgreen) ![Commits](https://img.shields.io/badge/commits-14-informational) ![Phases](https://img.shields.io/badge/phases-9%2F9-success) ![Tests](https://img.shields.io/badge/tests-506%20passing-success) ![Business rules](https://img.shields.io/badge/business%20rules-76%2F76%20tested-success)
+
+| | |
+|---|---|
+| **Development window** | **5 h 57 min** wall-clock, 2026-12-13 11:59 (`c2d6ceb`) to 17:55; includes manual review, approvals, testing and idle time |
+| **Logged Claude time** | **2h 40m** : measured working turns plus a 14 min labelled estimate ([log](docs/development-log.md#window-vs-logged-time))|
+| **Commits** | **14**, latest `c138a3e` at 17:45 |
+| **Phases** | **9 of 9** (0-8) implemented |
+| **Tests** | **506** (216 unit, 290 integration on real PostgreSQL), 0 failing |
+| **Business rules** | **76 of 76** cited by a test (`scripts/bl-coverage.sh`) |

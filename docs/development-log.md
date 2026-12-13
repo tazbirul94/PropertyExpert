@@ -287,7 +287,6 @@ Rule: at the first and the last command of each working turn run `date`. Minutes
 | 2026-12-13 | 22 | 15:20:59 | 15:35:37 | Implementation (Phase 5) | 15 | Outbox migration and writes, documents/transitions/history, preconditions, 57 tests, advisory-lock fix, verify-phase 5 with both agents, code review, docs. |
 | 2026-12-13 | 23 | 15:53:10 | 15:59:03 | Phase 5 follow-up | 6 | Decision records rewrite, strict body-limit order with tests, advisory lock hardening and tests, snapshot alignment, manual compose re-run, verify-phase 5 with both agents, docs. |
 | 2026-12-13 | 24 | 16:00:45 | 16:01:53 | Handoff | 2 | Measurements, reconciliation, `docs/handoff.md`. |
-
 | 2026-12-13 | 25 | 16:04:35 | 16:10:05 | Implementation (Phase 6) | 6 | List endpoint, parser, cursor, repository, 53 tests, mutation check, verify-phase 6 started, docs. |
 | 2026-12-13 | 26 | 16:13:53 | 16:18:31 | Phase 6 follow-up | 5 | Empty and repeated query parameters rejected (parser gate, raw query in the controller, `[DocumentedQueryParameter]`), 16 unit and 16 integration tests, BL-83, GP-13, decision 23e, verify-phase 6 with both agents. |
 | 2026-12-13 | 27 | 16:23:14 | 16:25:01 | Workflow fix (final-state rule) | 2 | Rule file, skill links, fingerprint script, AI mistake 24, decision 24, final checks. |
@@ -297,8 +296,28 @@ Rule: at the first and the last command of each working turn run `date`. Minutes
 | 2026-12-13 | 31 | 17:05:40 | 17:11:27 | Swagger UI (decision 27) + verify-phase 7 | 6 | UI package gated by `Swagger:Enabled`, 3 tests (test first: found the 401 from the fallback policy), compose run with the API calls made as the UI would (browser not connected), forbidden list narrowed, docs, final checks and both reviewers: PASS. The Phase 7 commit `e0c2e8f` was made outside this session in between. |
 | 2026-12-13 | 32 | 17:19:33 | 17:24:08 | Lease validation + response log | 5 | Tests first, `Validate()`, mutation check, response log script and file, 9 recovered entries for Prompts 30-31, workflow edits, final-state run, both reviewers. |
 | 2026-12-13 | 33 | 17:26:09 | 17:32:25 | Implementation (Phase 8) | 7 | README, requirements coverage, `/simplify` (four agents), four small simplifications, docs, final-state run, both reviewers. |
+| 2026-12-13 | 34 | 17:48:43 | 17:48:57 | README timeline | 1 | Development Timeline section in the README from git history and the time log. |
+| 2026-12-13 | 35 | 17:51:15 | 17:52:09 | README timeline badges | 1 | Compact badge table from real test and coverage output. |
+| 2026-12-13 | 36 | 17:55:32 | 17:55:54 | Time-tracking review | 1 | Window vs logged time, gaps and resets listed below; no durations invented. |
 
-**Total so far: 2h 37m of 8h 00m** (14m unmeasured baseline + measured)
+**Total logged: 2h 40m of 8h 00m** (2h 26m measured Claude working turns + 14m unmeasured baseline). Limits (7h warning, 8h stop) are checked against this figure.
+
+### Window vs logged time
+
+| | |
+|---|---|
+| Development window | 2026-12-13 11:59 (first commit `c2d6ceb`) to 17:55: **5 h 57 min** wall-clock |
+| Logged Claude working time | **2h 40m**; turn start to turn end, rounded up per turn |
+| Not logged | The rest of the window: your reading and reviewing, approvals, testing by hand, discussion and idle time between turns. Not measured, so no duration is claimed for it. |
+
+### Measurement gaps (checked, nothing back-filled)
+
+- **Baseline (Prompts 1-2):** 14m is an estimate from the PDF's file time, the only unmeasured figure counted; it is labelled as such. The work before the first commit started earlier than the window above.
+- **Timer resets:** the start marker was overwritten by a re-run of `turn-time.sh start` in Prompts 29 and 30. Their rows use the first `date` of the turn recorded in the notes, not the script's printed start; that first time is from the transcript, not re-measured.
+- **Work after `end`:** log edits made after `turn-time.sh end` are not in the turn's minutes (Prompts 34 and 35, a few seconds each).
+- **Between turns:** the commit approvals and commits (for example `c138a3e` at 17:45, after Prompt 33 ended at 17:32) happen outside any measured turn.
+- **Rounding:** each turn is rounded up to whole minutes, so logged time slightly overstates short turns.
+
 
 ## Manual verification
 
