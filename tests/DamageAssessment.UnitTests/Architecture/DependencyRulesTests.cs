@@ -21,7 +21,8 @@ public class DependencyRulesTests
 
     // Plan.md "Deliberately NOT used".
     private static readonly string[] ForbiddenPackages =
-        ["MediatR", "AutoMapper", "FluentValidation", "Serilog", "FluentAssertions", "Moq", "NSubstitute", "Swashbuckle"];
+        ["MediatR", "AutoMapper", "FluentValidation", "Serilog", "FluentAssertions", "Moq", "NSubstitute",
+         "Swashbuckle.AspNetCore.SwaggerGen", "Swashbuckle.AspNetCore.Annotations", "Swashbuckle.AspNetCore.Newtonsoft"];
 
     [Test, Property("Rule", "NFR-10")]
     public void ProjectReferences_FollowCleanArchitectureRules()

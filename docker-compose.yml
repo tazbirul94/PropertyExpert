@@ -1,5 +1,5 @@
 # Starts the API, PostgreSQL and a fake webhook receiver. The API applies the migrations (including the seed data)
-# at startup, so no manual step is needed. No fixed host ports: see .env.example.
+# at startup, so no manual step is needed. No fixed host ports: see .env.example. Swagger UI: http://localhost:<api port>/swagger.
 services:
   db:
     image: postgres:17-alpine
@@ -30,6 +30,8 @@ services:
         condition: service_healthy
     environment:
       ConnectionStrings__DamageAssessment: Host=db;Port=5432;Database=damage_assessment;Username=damage;Password=${POSTGRES_PASSWORD:-damage-dev-password}
+      # Swagger UI at /swagger for local testing (decision 27); off by default everywhere else.
+      Swagger__Enabled: "true"
     ports:
       - "${API_PORT_RANGE:-8080-8089}:8080"
 

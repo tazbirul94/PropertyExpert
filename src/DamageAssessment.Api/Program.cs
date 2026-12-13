@@ -54,6 +54,18 @@ await app.Services.MigrateDatabaseAsync();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Swagger UI (decision 27) is static files that render the native OpenAPI document for manual testing, on only where
+// configured (development, local compose). It sits before authentication because the fallback policy would answer 401 for
+// its files; "Try it out" still sends the API key. The document itself stays the built-in one (MapOpenApi below).
+if (app.Configuration.GetValue("Swagger:Enabled", false))
+{
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Damage Assessment Intake API");
+        options.RoutePrefix = "swagger";
+    });
+}
 app.UseAuthentication();
 app.UseAuthorization();
 

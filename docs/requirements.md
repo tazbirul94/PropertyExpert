@@ -29,7 +29,7 @@ Tags: **[PDF]** stated in the task, **[USER]** added by the user in this convers
 | FR-19 | No event lost on process stop; safe lease recovery; slow/unreachable webhook does not delay other corporations; only failed deliveries count as attempts | PDF, APPROVED | BL-93a, BL-95, BL-96, BL-100, BL-101 | P7 |
 | FR-20 | Responses: status codes, bodies, headers, problem details with stable error codes, order of checks | PDF | §10, §10.1 (BL-86..BL-88) | P3, P4, P5 |
 | FR-21 | Health endpoint | PDF | BL-06 | P3 |
-| FR-22 | OpenAPI document that accurately describes manually parsed request bodies, headers, error responses and the API-key scheme | PDF, APPROVED | BL-06 | P3 |
+| FR-22 | OpenAPI document that accurately describes manually parsed request bodies, headers, error responses and the API-key scheme; Swagger UI (`/swagger`, dev and local compose only) renders it and can send the API key (decision 27) | PDF, APPROVED | BL-06 | P3 |
 
 ## 2. Non-functional requirements
 
@@ -67,7 +67,7 @@ Tags: **[PDF]** stated in the task, **[USER]** added by the user in this convers
 | PR-05 | Every line must be explainable and changeable by the author (follow-up interview: walk one request from HTTP to DB; trade-offs and failure cases; live changes such as a new country, routing rule or lifecycle state) | PDF |
 | PR-06 | The assignment PDF stays local and is excluded from Git | USER |
 | PR-07 | Never commit or push without the user's approval; summarize each step and suggest a commit message; verify each step; approval before major architectural decisions or breaking changes | USER |
-| PR-08 | Prompts logged verbatim in `docs/ai/prompts.md`; progress, decisions, measured time and commit history in `docs/development-log.md` | USER |
+| PR-08 | Prompts logged verbatim in `docs/ai/prompts.md`; the AI's replies, reviewer reports and verification outputs verbatim in `docs/ai/responses.md` (from Prompt 32; earlier turns not preserved); progress, decisions, measured time and commit history in `docs/development-log.md` | USER |
 | PR-09 | Do not start implementation until the user says so | USER |
 
 ## 4. Required test coverage (minimum)
@@ -124,7 +124,7 @@ Cross-checked on 2026-12-13 (first round, extended in 5.4) against the PDF (all 
 | GP-06 | Webhook payload shape, HTTP headers, backoff schedule, timeout | Ours, listed in BL-98 | BL-98 |
 | GP-07 | Concrete seed API keys and webhook URLs | To define in Phase 2 (for example `dev-key-corporation-a`); only hashes in the DB, plain dev keys in README and compose | P2 |
 | GP-08 | Does adding documents that changes nothing but the list append history? | Yes, one entry (`DocumentsAdded`) | BL-78 |
-| GP-09 | Whether a failed delivery attempt counts when the worker crashes mid-delivery | Plan is silent. Proposal: the attempt counter is incremented when the lease is taken, so a crash still consumes an attempt and the 5-attempt cap always terminates | P7 (**Plan fix**, add to decision 9) |
+| GP-09 | Whether a failed delivery attempt counts when the worker crashes mid-delivery | Plan is silent. Proposal: the attempt counter is incremented when the lease is taken, so a crash still consumes an attempt and the 5-attempt cap always terminates | P7 (**superseded by BL-93a**: only recorded failures count, a crash costs no attempt; poison events are a documented production limitation, decision 26) |
 | GP-10 | Cursor tied to the filters it was created with | Not enforced (YAGNI); a cursor with different filters still gives a consistent keyset page | BL-82 |
 | GP-11 | Clock skew between API instances affects `createdAtUtc` ordering and lease times | Accepted and documented; keyset ordering uses `(createdAtUtc, id)` with v7 ids as tiebreaker | Plan 10, P8 |
 | GP-12 | Reading `createdFrom`/`createdTo` with no offset | Reject (`400`); an explicit `Z` or offset is required | BL-83 |

@@ -294,3 +294,16 @@ I approve decision 26 and keeping the background worker in the API project. Make
 Document the remaining production limitations for Phase 8. Update the relevant documentation and development log, run /verify-phase 7 and ensure all final-state checks pass.
 Do not commit or start Phase 8 without my approval.
 ```
+
+## Prompt 31: 2026-12-13 17:05:40
+
+```text
+Before starting Phase 8, add Swagger UI for interactive API testing while keeping our existing native .NET OpenAPI implementation. Enable it for development and local Docker Compose. Update the plan, decision records and package restrictions accordingly. Reuse our existing skills and workflow without introducing unnecessary complexity. Verify the API contracts through Swagger UI and run all final state checks. Do not commit or start Phase 8 without my approval.
+```
+
+## Prompt 32: 2026-12-13 17:19:33
+
+```text
+Add configuration validation to ensure the lease duration exceeds the delivery attempt timeout with a sufficient safety margin. Add tests for valid and invalid configurations, update the decision record and run all final-state checks.
+Also preserve the actual Claude responses, reviewer findings and verification outputs in docs/ai/responses.md, linked to their corresponding prompts. Update the existing workflow to maintain this automatically without duplicating the development log or inventing previous outputs.
+```

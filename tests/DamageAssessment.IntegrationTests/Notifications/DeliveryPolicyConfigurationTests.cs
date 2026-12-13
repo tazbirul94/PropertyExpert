@@ -1,5 +1,6 @@
 using DamageAssessment.Application.Notifications;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Hosting;
 
 namespace DamageAssessment.IntegrationTests;
 
@@ -30,4 +31,31 @@ public sealed class DeliveryPolicyConfigurationTests
     [Test, Property("Rule", "BL-98")]
     public void Section_WithAnInvalidValue_FailsAtStartInsteadOfOnTheFirstDelivery() =>
         Assert.That(() => Bind(new() { ["Outbox:PollInterval"] = "00:00:00" }), Throws.Exception);
+
+    [Test, Property("Rule", "BL-100")]
+    public async Task Host_WithALeaseTooShortForTheAttemptTimeout_FailsAtStart()
+    {
+        await using var factory = new TestApiFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Outbox:AttemptTimeout", "00:00:20");
+            builder.UseSetting("Outbox:LeaseDuration", "00:00:22");
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.That(error!.Message, Does.Contain("LeaseDuration"));
+    }
+
+    [Test, Property("Rule", "BL-100")]
+    public async Task Host_WithALongerTimeoutAndAMatchingLease_Starts()
+    {
+        await using var factory = new TestApiFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Outbox:AttemptTimeout", "00:00:20");
+            builder.UseSetting("Outbox:LeaseDuration", "00:01:00");
+        });
+
+        using var client = factory.CreateClient();
+
+        Assert.That((await client.GetAsync("/health")).IsSuccessStatusCode, Is.True);
+    }
 }

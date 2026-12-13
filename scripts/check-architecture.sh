@@ -35,7 +35,7 @@ f=src/DamageAssessment.Domain/DamageAssessment.Domain.csproj
 f=src/DamageAssessment.Application/DamageAssessment.Application.csproj
 [ -f "$f" ] && grep -Eq 'EntityFrameworkCore|AspNetCore|Npgsql' "$f" && bad "Application must not reference EF Core, ASP.NET or Npgsql"
 # Forbidden packages (Plan: "Deliberately NOT used") anywhere.
-forbidden='MediatR|AutoMapper|FluentValidation|Serilog|FluentAssertions|Moq|NSubstitute|FakeItEasy|Swashbuckle|Scrutor'
+forbidden='MediatR|AutoMapper|FluentValidation|Serilog|FluentAssertions|Moq|NSubstitute|FakeItEasy|Swashbuckle\.AspNetCore(\.SwaggerGen|\.Annotations|\.Newtonsoft|")|Scrutor'
 paths=(); for x in src tests Directory.Packages.props; do [ -e "$x" ] && paths+=("$x"); done
 if [ ${#paths[@]} -gt 0 ]; then
   hits=$(grep -rEho --include='*.csproj' --include='Directory.Packages.props' "($forbidden)" "${paths[@]}" 2>/dev/null | sort -u | tr '\n' ' ' || true)

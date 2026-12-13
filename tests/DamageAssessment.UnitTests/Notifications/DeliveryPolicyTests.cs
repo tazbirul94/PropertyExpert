@@ -66,4 +66,46 @@ public class DeliveryPolicyTests
         Assert.Throws<ArgumentOutOfRangeException>(() => _ = new DeliveryPolicy { PerCorporationConcurrency = 0 });
         Assert.Throws<ArgumentOutOfRangeException>(() => _ = new DeliveryPolicy { GlobalConcurrency = -1 });
     }
+
+    [Test, Property("Rule", "BL-100")]
+    public void Validate_AcceptsTheDefaults_AndALeaseExactlyOneMarginAboveTheTimeout()
+    {
+        Assert.DoesNotThrow(() => new DeliveryPolicy().Validate());
+        var exact = new DeliveryPolicy { AttemptTimeout = TimeSpan.FromSeconds(10), LeaseDuration = TimeSpan.FromSeconds(10) + DeliveryPolicy.LeaseSafetyMargin };
+
+        Assert.DoesNotThrow(() => exact.Validate());
+    }
+
+    [Test, Property("Rule", "BL-100")]
+    public void Validate_AcceptsALongerLeaseAndALongerTimeoutTogether() =>
+        Assert.DoesNotThrow(() => new DeliveryPolicy { AttemptTimeout = TimeSpan.FromSeconds(20), LeaseDuration = TimeSpan.FromMinutes(2) }.Validate());
+
+    [Test, Property("Rule", "BL-100")]
+    public void Validate_RejectsALeaseOneTickShortOfTheTimeoutPlusTheMargin()
+    {
+        var policy = new DeliveryPolicy
+        {
+            AttemptTimeout = TimeSpan.FromSeconds(10),
+            LeaseDuration = TimeSpan.FromSeconds(10) + DeliveryPolicy.LeaseSafetyMargin - TimeSpan.FromTicks(1),
+        };
+
+        var error = Assert.Throws<InvalidOperationException>(policy.Validate);
+        Assert.That(error!.Message, Does.Contain("LeaseDuration").And.Contain("AttemptTimeout"));
+    }
+
+    [TestCase(5, 5)]
+    [TestCase(10, 5)]
+    [TestCase(30, 30)]
+    [TestCase(30, 28)]
+    [Property("Rule", "BL-100")]
+    public void Validate_RejectsALeaseThatIsNotLongerThanTheTimeoutPlusTheMargin(int timeoutSeconds, int leaseSeconds)
+    {
+        var policy = new DeliveryPolicy { AttemptTimeout = TimeSpan.FromSeconds(timeoutSeconds), LeaseDuration = TimeSpan.FromSeconds(leaseSeconds) };
+
+        Assert.Throws<InvalidOperationException>(policy.Validate);
+    }
+
+    [Test, Property("Rule", "BL-100")]
+    public void Validate_RejectsALongTimeoutWithTheDefaultLease() =>
+        Assert.Throws<InvalidOperationException>(new DeliveryPolicy { AttemptTimeout = TimeSpan.FromSeconds(26) }.Validate);
 }

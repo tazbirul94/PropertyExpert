@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phases 0-6 committed (see `git log`; Phase 5 = lifecycle + transactional outbox writes `2e37f17`, Phase 6 = reading `de582bf`). Phase 7 (webhook delivery: dispatcher, leases, retries, worker) is implemented and approved (decision 26, Prompt 30; delivery is at-least-once, never exactly-once; outcomes are logged, BL-102) and awaits final verification and commit approval.** Next: Phase 8 only when the user says so. Current snapshot, open decisions and the resume prompt: [docs/handoff.md](docs/handoff.md) (written by `/handoff`). Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phases 0-7 committed (see `git log`; Phase 5 = lifecycle + transactional outbox writes `2e37f17`, Phase 6 = reading `de582bf`, Phase 7 = webhook delivery `e0c2e8f`: dispatcher, leases, retries, worker; delivery is at-least-once, never exactly-once; outcomes are logged, BL-102). Swagger UI for manual testing (decision 27) is implemented and verified, awaiting commit approval.** Next: Phase 8 only when the user says so. Current snapshot, open decisions and the resume prompt: [docs/handoff.md](docs/handoff.md) (written by `/handoff`). Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -21,12 +21,13 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 - Keep `docs/development-log.md` updated throughout the project: every step, decision, scope cut, AI mistake, time entry and approved commit goes in as it happens, not at the end.
 - Keep this file current: whenever a decision is approved or the project structure changes, update CLAUDE.md in the same change.
 - **Prompt logging:** append each of the user's actual prompts, verbatim, to `docs/ai/prompts.md` (numbered, never edited or summarized). Heading format `## Prompt N: YYYY-MM-DD HH:MM:SS` with the time from `date` at the first command of the turn. A prompt sent mid-turn gets its own entry.
+- **Response logging (single rule, `docs/ai/responses.md`):** the real outputs of each turn are stored verbatim next to the prompt, with `scripts/log-response.sh <prompt number> "<label>" [file|-]` (it links the entry to the prompt and refuses a prompt that is not logged): the final reply to the user (`Reply`), each reviewer report as returned (`Reviewer: <agent>`), and the output of verification commands as printed (`Verification: <what ran>`). Never edit, summarize or reconstruct an entry, and never log text that was not produced; output that was not kept stays missing and the gap is stated. The log holds raw outputs only; decisions, progress, time and mistakes stay in `docs/development-log.md`, which links to `responses.md` instead of copying. Logging started with Prompt 32 (earlier turns have no preserved outputs; Prompts 30 and 31 were recovered from the live session and say so).
 - **Development log:** after each meaningful step, update `docs/development-log.md` (progress, approved decisions, commit history).
 - The README must say which AI tools were used and for what, and include one thing the AI got wrong and how it was caught. Record such incidents in the development log under "AI mistakes caught" as they happen.
 
 ## Tech stack and constraints
 
-- **.NET 10 / C# 14**, ASP.NET Core Web API with controllers, EF Core + Npgsql, **PostgreSQL**, NUnit, Testcontainers, Docker Compose, built-in OpenAPI, built-in structured (JSON) logging. Pin the SDK in `global.json`; name SDK and Docker versions in the README.
+- **.NET 10 / C# 14**, ASP.NET Core Web API with controllers, EF Core + Npgsql, **PostgreSQL**, NUnit, Testcontainers, Docker Compose, built-in OpenAPI (plus Swagger UI at `/swagger` for development and local compose only, decision 27; `Swashbuckle.AspNetCore.SwaggerUI` is the only Swashbuckle package allowed, the generator packages stay forbidden), built-in structured (JSON) logging. Pin the SDK in `global.json`; name SDK and Docker versions in the README.
 - **Architecture:** Clean Architecture, feature-organized (`AssessmentRequests`, `Corporations`, `Notifications`). Projects: `src/DamageAssessment.{Domain,Application,Infrastructure,Api}`, `tests/DamageAssessment.{UnitTests,IntegrationTests}`. Dependencies: Domain -> nothing; Application -> Domain; Infrastructure -> Application, Domain; Api -> Application, Infrastructure (composition root only); tests as in `docs/Plan.md`.
 - **Simplicity:** SOLID, KISS, DRY, YAGNI. No MediatR, AutoMapper, FluentValidation, Serilog, generic repository/UoW, mocking library or FluentAssertions. Adding any other package needs approval and a stated reason.
 - Docker: never rely on fixed host ports (configurable API range and DB host port, Testcontainers on random ports). Migrations never run inside an explicit transaction. Outbox: only failed deliveries count as attempts; results are written under the lease token. History is ordered by request version.
@@ -49,6 +50,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 | [docs/Plan.md](docs/Plan.md) | Approved architecture, design decisions, phases 0-8, testing strategy. |
 | [docs/development-log.md](docs/development-log.md) | Progress, approved decisions, measured time, scope cuts, AI mistakes, commits. |
 | [docs/ai/prompts.md](docs/ai/prompts.md) | Verbatim user prompts. |
+| [docs/ai/responses.md](docs/ai/responses.md) | Verbatim AI replies, reviewer reports and verification outputs, linked to their prompts (`scripts/log-response.sh`). |
 | [docs/handoff.md](docs/handoff.md) | Snapshot for a new session: real git/test state, pending decisions, next steps, resume prompt. Regenerate with `/handoff`; never edit by hand. |
 
 Rules for using them:
@@ -76,9 +78,9 @@ Rules in `.claude/rules/` load automatically by path: `architecture.md` (for `sr
 
 **Final-state rule** (`.claude/skills/verify-phase/final-state-rule.md`, the single source, linked from both skills): build and the full test suite run after the last code edit, reviewer fixes included, and no verdict or hand-over is given for code that changed since; `scripts/code-fingerprint.sh` proves it.
 
-Scripts (deterministic checks, run by `/verify-phase`, usable any time): `scripts/code-fingerprint.sh` (hash of all code files), `scripts/check-architecture.sh` (layers, forbidden packages, system clock, money types, fixed ports), `scripts/bl-coverage.sh` (BL rules not yet cited by a test), `scripts/turn-time.sh` (measured time). Permissions in `.claude/settings.json`: build, test, git read commands and these scripts are allowed; `git commit`, `git push`, `git add -f` and `docker compose down -v` always ask.
+Scripts (deterministic checks, run by `/verify-phase`, usable any time): `scripts/code-fingerprint.sh` (hash of all code files), `scripts/check-architecture.sh` (layers, forbidden packages, system clock, money types, fixed ports), `scripts/bl-coverage.sh` (BL rules not yet cited by a test), `scripts/turn-time.sh` (measured time), `scripts/log-response.sh` (appends a real output to `docs/ai/responses.md`). Permissions in `.claude/settings.json`: build, test, git read commands and these scripts are allowed; `git commit`, `git push`, `git add -f` and `docker compose down -v` always ask.
 
-Per-turn routine: `scripts/turn-time.sh start` -> append the prompt to `docs/ai/prompts.md` -> work -> update `docs/development-log.md` -> `scripts/turn-time.sh end` -> summarize and suggest a commit message -> wait for approval.
+Per-turn routine: `scripts/turn-time.sh start` -> append the prompt to `docs/ai/prompts.md` -> work (log each reviewer report and each verification output with `scripts/log-response.sh` as it arrives) -> update `docs/development-log.md` -> `scripts/turn-time.sh end` -> log the final reply with `scripts/log-response.sh <n> Reply -` and send the same text -> summarize and suggest a commit message -> wait for approval.
 
 ## Development standards
 
@@ -108,9 +110,9 @@ Directory.Build.props      # net10.0, C# 14, nullable, warnings as errors, analy
 Directory.Packages.props   # central package versions (add a package only when a phase needs it)
 DamageAssessment.slnx
 .claude/                   # settings.json, rules/ (architecture, testing), skills/ (implement-phase, verify-phase), agents/ (bl-verifier, arch-reviewer)
-scripts/                   # code-fingerprint.sh, check-architecture.sh, bl-coverage.sh, turn-time.sh
+scripts/                   # code-fingerprint.sh, check-architecture.sh, bl-coverage.sh, turn-time.sh, log-response.sh
 Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
-docs/                      # Plan.md, business-logic.md, requirements.md, development-log.md, ai/prompts.md
+docs/                      # Plan.md, business-logic.md, requirements.md, development-log.md, ai/prompts.md, ai/responses.md
 src/
   DamageAssessment.Domain/           # no references. AssessmentRequests/ (one file per type: AssessmentRequest aggregate, IntakeData, ChangeResult, HistoryEntry, RoutingPolicy, RoutingDecision and the enums DamageType, DocumentType, ReviewRoute, AssessmentStatus, TransitionAction, MissingDocument, RoutingReason, AuditTrigger), Corporations/ (RoutingConfiguration)
   DamageAssessment.Application/      # -> Domain; AddApplication() in DependencyInjection.cs. AssessmentRequests/ holds only what several use cases share (IAssessmentRequestRepository port, AssessmentRequestErrors, ETag) and one sub-folder per responsibility: Intake/ (CreateAssessmentRequestHandler, IntakeOutcome), Lifecycle/ (AddDocumentsHandler, TransitionHandler, ChangeGuard, BodyReader), Queries/ (GetAssessmentRequestHandler, GetHistoryHandler, ListAssessmentRequestsHandler, AssessmentRequestPage), Validation/ (hand parsing of raw input into validated values and the parsed results: IntakeParser, ParsedIntake, ListQueryParser, ListRequestsQuery, RequestFilter, PageCursor, JsonFields, JsonBody, DocumentList). Folder dependencies run one way: Intake, Lifecycle and Queries use Validation; Validation uses none of them. Common/ (ErrorCodes, Result/Results, AppError, ErrorKind, FieldError, IDatabaseProbe), Corporations/ (ICorporationDirectory, CountryRouting), Notifications/ (OutboxDispatcher (logs every delivery outcome, BL-102; Application references `Microsoft.Extensions.Logging.Abstractions`), IOutboxStore, IWebhookSender, DeliveryPolicy, OutboxDelivery, DeliveryResult)
@@ -132,10 +134,11 @@ dotnet ef migrations add <Name> -p src/DamageAssessment.Infrastructure -s src/Da
 scripts/check-architecture.sh                      # layer/package/clock/money/port/one-type-per-file rules
 scripts/bl-coverage.sh                             # business rules not yet cited by a test
 scripts/turn-time.sh start | end                   # measured time for the development log
+scripts/log-response.sh <n> "<label>" [file|-]     # append a verbatim reply / reviewer report / verification output to docs/ai/responses.md
 ```
 
 docker compose up -d --build                      # API + PostgreSQL + webhook echo receiver; host ports env-configurable (.env.example)
-docker compose port api 8080                       # the host port Docker chose for the API
+docker compose port api 8080                       # the host port Docker chose for the API; Swagger UI is at http://localhost:<port>/swagger (Swagger:Enabled, compose and Development only)
 docker compose down -v                             # stop and delete the database volume
 
 Development seed (migration `InitialCreate`): corporations A (`a0000000-0000-0000-0000-00000000000a`, key `dev-key-corporation-a`) and B (`b0000000-0000-0000-0000-00000000000b`, key `dev-key-corporation-b`); only SHA-256 hashes are stored. Webhook URLs `http://webhook-receiver:8080/hooks/corporation-a|b` (compose echo receiver, Phase 3).

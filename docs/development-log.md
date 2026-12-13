@@ -36,6 +36,8 @@ Chronological. "Prompt N" refers to `docs/ai/prompts.md`.
 | 2026-12-13 | 28 | Folder structure by responsibility (decision 25) | `Application/AssessmentRequests/` split into `Intake/`, `Lifecycle/`, `Queries/`, `Validation/` (root keeps the repository port, errors, ETag); `Api/AssessmentRequests/Contracts/` holds bodies and responses; namespaces = folders; moves only, no behaviour change. Rules, CLAUDE.md layout and Plan updated. Under the final-state rule: build 0 warnings, 457 tests green, architecture OK, `/verify-phase 6` bl-verifier PASS and arch-reviewer PASS; the reviewer NIT (read-only list in the single-page branch) was applied afterwards and the build, full tests and architecture script were rerun, fingerprint `c9fcbbcb` unchanged to the verdict. Awaiting commit approval. |
 | 2026-12-13 | 29 | Phase 7: webhook delivery (decision 26) | `OutboxDispatcher`, `IOutboxStore`/`IWebhookSender`, `DeliveryPolicy` (validated, configurable), `OutboxStore` (SKIP LOCKED claim, lease token as concurrency token), `HttpWebhookSender`, `OutboxWorker` (Api); `OutboxEventEntity` encapsulated (private setters, `Claim`/`Record*`). 22 new tests incl. two dispatchers exactly once, slow/failing corporation, caps, lease expiry, stale result, shutdown, worker smoke; two mutation checks; compose run. `/code-review` and both reviewers found 3 defects, fixed (AI mistake 25). verify-phase 7: PASS. |
 | 2026-12-13 | 30 | Phase 7 approval, delivery logging, production limitations | Decision 26 approved with the worker staying in Api. BL-102 added: `OutboxDispatcher` logs delivered, not applicable, retry scheduled, permanently failed, lease recovered and discarded results with ids and a short reason only (never URL, host, payload, exception text); `OutboxDelivery` gained `FailedAttempts` and `LeaseRecovered`; package `Microsoft.Extensions.Logging.Abstractions` in Application; 5 logging tests (2 mutation checks fail as expected). At-least-once wording made explicit (BL-100, decision 26). Ten production limitations recorded in decision 26 for the Phase 8 README (Plan Phase 8 row points to them). |
+| 2026-12-13 | 31 | Swagger UI (decision 27) | `Swashbuckle.AspNetCore.SwaggerUI` only, gated by `Swagger:Enabled` (Development, compose), native OpenAPI kept; forbidden list narrowed to the generator packages; 3 tests; compose check recorded under "Manual verification"; verify-phase 7 PASS. Outputs: [responses.md](ai/responses.md), Prompt 31 (recovered). |
+| 2026-12-13 | 32 | Lease validation, response log | `DeliveryPolicy.Validate()` (lease >= attempt timeout + 5 s, called by `AddInfrastructure`, start fails otherwise; BL-100, decision 26), 7 tests (mutation check: 4 fail without the margin). `docs/ai/responses.md` + `scripts/log-response.sh`, wired into CLAUDE.md, implement-phase and verify-phase (PR-08). Logging starts at Prompt 32; Prompts 30-31 recovered from the live session; Prompts 1-29 have no preserved outputs and are not backfilled. Final-state run and both reviewers: PASS (outputs in [responses.md](ai/responses.md), Prompt 32). |
 
 ## Decisions
 
@@ -71,7 +73,8 @@ How decisions are recorded (the workflow rule is in [CLAUDE.md](../CLAUDE.md), "
 | 24 | Final-state rule for verification | Approved | Prompt 27, AI mistake 24 |
 | 25 | Application and Api folder structure by responsibility | Approved | Prompt 28 |
 | 26 | Phase 7 delivery design (incl. delivery logging, worker stays in Api) | Approved | Prompt 30, Plan 9, BL-92..BL-102 |
-| 27-28 | Upcoming (Phase 8 and the deadline) | Upcoming / Open | see the end of this section |
+| 27 | Swagger UI for manual testing (native OpenAPI stays) | Approved | Prompt 31, Plan 12, FR-22, decision 17 |
+| 28-29 | Upcoming (Phase 8 and the deadline) | Upcoming / Open | see the end of this section |
 
 ### Decision 1: Project name and documentation layout
 **Status:** Approved (2026-12-13, Prompt 1). **Context:** a take-home task with a live interview, so everything must be explainable. **Options:** any name or layout. **Decision:** project `DamageAssessment`; `CLAUDE.md` plus `docs/` as the documentation map. **Why:** the user asked for it; one place per kind of fact avoids duplication.
@@ -211,6 +214,7 @@ How decisions are recorded (the workflow rule is in [CLAUDE.md](../CLAUDE.md), "
   - **Failures.** Non-2xx, timeout, connection error and an unusable URL (relative, `ftp://`) are failed attempts, never exceptions. Shutdown during a send throws, records nothing, and the lease expires (BL-93a, BL-95).
   - **Configuration.** `DeliveryPolicy` from the `Outbox` section; setters reject invalid values (the start fails, not the first delivery). `Backoff` is empty by default (= 5 s, 30 s, 2 min, 10 min) so a configured schedule replaces instead of being appended by the binder (test). `Outbox:WorkerEnabled` (default true) exists so integration tests can run without the worker.
 - *Placement:* the delivery state rules stay in the Infrastructure entity (Plan 9 listed `Domain/Notifications/OutboxEvent`). Phase 5 had already put the entity in Infrastructure; moving it would change the EF entity name in the migration snapshot for no behaviour gain, and the rules are exercised through the real database tests. Revisit only if the rules grow.
+- *Lease validation (Prompt 32, BL-100):* the setters validate one value each, but the lease rule involves two settings that the binder sets in any order, so it cannot live in a setter. `DeliveryPolicy.Validate()` throws `InvalidOperationException` (naming `Outbox:LeaseDuration` and `Outbox:AttemptTimeout`) when `LeaseDuration < AttemptTimeout + LeaseSafetyMargin`; `AddInfrastructure` calls it, so the host fails at start instead of discarding results at runtime. *Margin:* 5 s (`LeaseSafetyMargin`), enough for recording the result, a slow database and clock skew between instances, and well below the default slack (default lease 30 s vs 5 s timeout + 5 s = 10 s). *Rejected:* a margin as a percentage (harder to explain and test), a configurable margin (one more setting, YAGNI), validating in the setters (order-dependent), validating only in `Program.cs` (a host built another way would skip it). *Tests:* 5 unit test methods (defaults and an exact boundary accepted, one tick short and the equal/less cases rejected, a long timeout with the default lease rejected) and 2 host tests (a too-short lease stops the start with a message naming the setting; a longer timeout with a matching lease starts). Mutation check: dropping the margin makes 4 tests fail.
 - *Delivery guarantee:* **at-least-once, never exactly-once** (BL-93, BL-100). A crash after the receiver answered but before the result is stored, or a lease that expires during a slow send, sends the event again; receivers dedupe on `eventId`. Wording in code, docs and the README follows this.
 - *Logging (Prompt 30, BL-102):* `OutboxDispatcher` logs every outcome with source-generated `[LoggerMessage]` methods: delivered, not applicable, retry scheduled (Warning), permanently failed (Error), lease recovered (Warning), result discarded after a lost lease (Warning). Fields are ids, attempt numbers and the short failure reason from the sender (`HTTP 500`, `timeout`, `connection error: X`, `invalid webhook URL`); the URL, host, payload, exception text and keys are never logged (the sender already returns no exception text, and a test asserts no line contains the URL or host). Lease recovery is detected at claim time (`OutboxDelivery.LeaseRecovered`: the event had an earlier lease that expired unrecorded); `OutboxDelivery.FailedAttempts` numbers the attempt, and the dispatcher decides retry vs permanent with `DeliveryPolicy.DelayAfterFailure`, so the store port did not change shape. Background lines carry no correlation id (no request); the event id correlates them. *Package:* `Microsoft.Extensions.Logging.Abstractions` in Application (abstractions only, no provider; the alternative, a hand-written `IDeliveryLog` port, would be an abstraction for no gain). Application was already allowed `Microsoft.Extensions.*.Abstractions` (Plan, dependency rules).
 - *Production limitations for the README (Phase 8; all are known and accepted for this task):*
@@ -228,9 +232,20 @@ How decisions are recorded (the workflow rule is in [CLAUDE.md](../CLAUDE.md), "
 - *Verified:* 7 lease/claim tests, 8 delivery tests, 5 concurrency tests (slow corporation, failing corporation, per-corporation cap, global cap, two dispatchers exactly once), worker smoke test, configuration tests, mutation checks (lease check removed, `SKIP LOCKED` removed: each fails a test), manual compose run (event stored, worker delivered it to the echo receiver).
 - *README notes:* at-least-once, receivers dedupe on `eventId` and order by `sequence`; no ordering between events of one request; several workers are safe (SKIP LOCKED + lease token); a crash costs no attempt; a poison event that crashes the process every time is retried forever (see `claim_count`); an expired but unclaimed lease still accepts its late result; delivery outcomes are logged (BL-102; production: add metrics on top); the corporation's webhook URL is trusted configuration (no SSRF filtering; production step).
 
+### Decision 27: Swagger UI for manual testing
+**Status:** Approved (Prompt 31). Amends decision 17 ("Rejected: Swashbuckle") and the Plan's "Deliberately NOT used" list; supersedes nothing else.
+- *Context:* the reviewers found `Swashbuckle.AspNetCore.SwaggerUI` in the working tree (not added by Claude; verify-phase 7 failed on it, Prompt 30 turn). The user then asked to keep it for interactive API testing, next to the native OpenAPI, enabled for development and local compose.
+- *Options:* (1) no UI, use curl/Postman (the previous state); (2) **`Swashbuckle.AspNetCore.SwaggerUI` only**, pointed at the built-in `/openapi/v1.json` (chosen); (3) full Swashbuckle with `SwaggerGen` (rejected: a second generator that would disagree with the built-in one and with the contract tests); (4) a different UI package (Scalar, no gain over (2) for the user's request).
+- *Decision:* package `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1 in Api (central version in `Directory.Packages.props`). `UseSwaggerUI` serves `/swagger` with the single document `/openapi/v1.json`, only when `Swagger:Enabled` is true: `appsettings.Development.json` sets it (so `dotnet run`), `docker-compose.yml` sets `Swagger__Enabled: "true"` for the api service, `appsettings.json` defaults it to false (so a Production deployment without the setting has no UI). One switch, no environment checks in code.
+- *Forbidden list:* `scripts/check-architecture.sh` and `DependencyRulesTests` no longer ban "Swashbuckle" as a whole; they ban `Swashbuckle.AspNetCore.SwaggerGen`, `.Annotations`, `.Newtonsoft` and the `Swashbuckle.AspNetCore` meta package (which pulls in the generator), so the built-in generator stays the only one.
+- *Finding while building it (test first):* the fallback authorization policy answered `401` for the UI's static files when `UseSwaggerUI` came after `UseAuthorization`. It now sits before authentication; it serves only static files, so nothing protected is reachable. The document stays anonymous as before (BL-06). "Try it out" uses the document's `ApiKey` scheme (`X-Api-Key` header, "Authorize" button); persisted authorization is off, so the key is typed again after a reload.
+- *Tests:* `SwaggerUiTests` (3): UI and its script served anonymously and configured with `/openapi/v1.json` when enabled; not served when disabled; the document the UI renders has the `X-Api-Key` scheme and the six operations. Written before the code; the disabled case and the 401 failed first.
+- *Verified manually through the running UI assets (record below):* compose run, UI and document fetched, all six operations called as the UI would. A click-through in a browser was **not** possible (the Chrome extension was not connected); the calls were made with curl against the same document.
+- *Limits (README):* the page is public like the document, so it must stay off in production (default); only the stock page, no customisation.
+
 ### Upcoming decisions (not decided yet; each needs approval only if it leaves the Plan)
-- **27 (Phase 8), Within Plan:** README content (list in CLAUDE.md "Deliverables"), `/simplify` once; scope cuts only in the Plan's order and logged.
-- **28 (Open, needs the user):** OP-01, the receipt date of the task and therefore the 7-day deadline.
+- **28 (Phase 8), Within Plan:** README content (list in CLAUDE.md "Deliverables"), `/simplify` once; scope cuts only in the Plan's order and logged.
+- **29 (Open, needs the user):** OP-01, the receipt date of the task and therefore the 7-day deadline.
 
 
 ## Time tracking
@@ -269,8 +284,10 @@ Rule: at the first and the last command of each working turn run `date`. Minutes
 | 2026-12-13 | 28 | 16:27:07 | 16:31:10 | Restructure (decision 25) | 5 | Application sub-folders, Api Contracts, namespaces and usings, rules, CLAUDE.md, Plan, final checks and verify-phase under the final-state rule. |
 | 2026-12-13 | 29 | 16:34:08 | 16:51:22 | Implementation (Phase 7) | 18 | Delivery design, code, 22 tests, mutation checks, compose run, code review, both reviewers twice, docs. (`turn-time.sh` start was reset to 16:48:40 by the second verify run; the real first command was 16:34:08.) |
 | 2026-12-13 | 30 | 16:53:01 | 16:56:44 | Phase 7 approval, logging, limitations, verify-phase 7 | 4 | BL-102 logging with 5 tests, docs, verification run: FAIL on an unplanned Swagger UI package (see below). (`turn-time.sh` printed start 16:55:11 because the start was re-run; the first `date` of the turn, 16:53:01, is used. Reviewer agents still running at this point, their time not included.) |
+| 2026-12-13 | 31 | 17:05:40 | 17:11:27 | Swagger UI (decision 27) + verify-phase 7 | 6 | UI package gated by `Swagger:Enabled`, 3 tests (test first: found the 401 from the fallback policy), compose run with the API calls made as the UI would (browser not connected), forbidden list narrowed, docs, final checks and both reviewers: PASS. The Phase 7 commit `e0c2e8f` was made outside this session in between. |
+| 2026-12-13 | 32 | 17:19:33 | 17:24:08 | Lease validation + response log | 5 | Tests first, `Validate()`, mutation check, response log script and file, 9 recovered entries for Prompts 30-31, workflow edits, final-state run, both reviewers. |
 
-**Total so far: 2h 19m of 8h 00m** (14m unmeasured baseline + measured)
+**Total so far: 2h 30m of 8h 00m** (14m unmeasured baseline + measured)
 
 ## Manual verification
 
@@ -307,6 +324,21 @@ Rules the user approved for manual verification instead of an automated test (`/
 | Logs | `docker compose -p dacheck logs api`, grep `exception\|fail\|already exists` | one line: the known harmless EF `Failed executing DbCommand` probe of `__EFMigrationsHistory` on an empty database; no migration error |
 | Authenticated 404 | `curl -i .../api/assessment-requests/<random id>/history -H 'X-Api-Key: dev-key-corporation-a'` | `404` |
 | Clean up | `docker compose -p dacheck down -v` | containers, network and the `dacheck` volume removed |
+
+**Swagger UI and the contract it renders (Phase 7 follow-up, 2026-12-13, Prompt 31; macOS, Docker 29.2.1, `docker compose up -d --build`, API on host port 8082, corporation A key)**
+
+| Step | Command (abridged) | Actual result |
+|---|---|---|
+| UI and assets | `curl -w '%{http_code}'` on `/swagger/index.html`, `/swagger/index.js`, `/swagger/swagger-ui-bundle.js`, `/swagger/swagger-ui.css`, `/openapi/v1.json`, `/health` | all `200`; `index.js` holds `"urls":[{"url":"/openapi/v1.json",...}]` |
+| Document | parse `/openapi/v1.json` | one `ApiKey` scheme (`X-Api-Key`, header); 6 operations with their documented status codes, `If-Match` on documents and transitions, 7 filters on the list |
+| Create (body built from `CreateAssessmentRequestBody`) | `POST /api/assessment-requests` | `201`, `ETag: "1"`, `Location`, `status Open`, `routingReason DamageTypeRequiresExpert` |
+| Replay | same body again | `200` |
+| No key / other tenant | `GET` without key; `GET` with corporation B's key | `401`; `404` |
+| Preconditions | transition without `If-Match`; with `"bogus"` | `428`; `412` |
+| Transition | `POST .../transitions {"action":"Start"}` with `If-Match: "1"` | `200`, `InReview` |
+| History, list, bad filter | `GET .../history`; `GET ?pageSize=1`; `GET ?status=bogus` | versions 1 `Created`, 2 `Started`; one item; `400` |
+| Webhook + log | `docker compose logs` | echo receiver saw the request id 4 times; api log line `Outbox event delivered. EventId=... RequestId=...` (BL-102) with the correlation scope |
+| Clean up | `docker compose down` | containers and network removed (volume kept) |
 
 ## Scope cuts
 
@@ -361,3 +393,4 @@ Repository initialized 2026-12-13 on branch `main`. The hash of a commit is reco
 | 2026-12-13 | a778345 | chore: add handoff skill and finalize Phase 4 decisions |
 | 2026-12-13 | 2e37f17 | feat: add lifecycle endpoints and transactional outbox writes (Phase 5) |
 | 2026-12-13 | de582bf | feat: add filtered list with stable keyset pagination (Phase 6) |
+| 2026-12-13 | e0c2e8f | feat: add webhook delivery with leases, retries and per-corporation fairness (Phase 7) |
