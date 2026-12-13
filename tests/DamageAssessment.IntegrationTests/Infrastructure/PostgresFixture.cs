@@ -50,10 +50,10 @@ public sealed class PostgresFixture
         return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = name }.ConnectionString;
     }
 
-    /// <summary>Deletes request data (history cascades). Configuration and seed tables are never touched.</summary>
+    /// <summary>Deletes request data (history and outbox events included). Configuration and seed tables are never touched.</summary>
     public static async Task ResetRequestsAsync()
     {
         await using var db = CreateDbContext();
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE assessment_requests CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE assessment_requests, outbox_events CASCADE");
     }
 }

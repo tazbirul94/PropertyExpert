@@ -193,6 +193,7 @@ Endpoint: `POST /api/assessment-requests/{id}/transitions` with `{ "action": "St
 
 1. Intake: `401`, then `400`, then the idempotency answer (`201`, `200` or `409`).
 2. Calls on an existing request: `401`, then `404` (only within the caller's corporation), then `428`, then `412`, then `400` for an invalid body, then `409` for a status that does not allow the change.
+3. BL-89 [APPROVED] On the two change endpoints the body size limit (`413`, 64 KiB) is checked after `401`, `404`, `428` and `412` and before the body checks (`400`) and the status check (`409`). The body is read only then, bounded, and never buffered beyond the limit. (Intake has no existing request and answers `413` first.)
 
 ## 11. Derived calculations (reference)
 

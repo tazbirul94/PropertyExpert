@@ -200,3 +200,34 @@ Keep the handoff skill reusable across projects without duplicating existing ski
 Also verify whether outbox event persistence is implemented for intake. If not, update the plan to include transactional outbox persistence for creation and status changes in Phase 5, while keeping the delivery mechanism in Phase 7.
 Update the relevant documentation, development log and handoff with these decisions. Do not commit anything or start Phase 5 yet.
 ```
+
+---
+
+## Prompt 21: 2026-12-13 15:08:05
+
+```text
+/handoff
+```
+
+(IDE selection attached: lines 1-92 of docs/handoff.md.)
+
+---
+
+## Prompt 22: 2026-12-13 15:20:59
+
+```text
+Read CLAUDE.md and docs/handoff.md and verify the current project state. Now start /implement-phase 5 based on our updated plan and follow our existing development workflow. Let me know if there are any blockers or decisions to be made.
+```
+
+---
+
+## Prompt 23: 2026-12-13 15:40:00
+
+```text
+Update the development log to explain all previous and upcoming decisions with meaningful titles, context, alternatives, trade-offs, approval status and reasoning. Keep references traceable and update our development workflow accordingly without duplicating documentation.
+I approve OP-05. Keep the PostgreSQL advisory lock with safe session management, connection pooling and failure handling.
+For OP-04, maintain our original order of checks and apply body size validation after authentication, tenant scoped lookup and precondition checks. Add integration tests to verify this behaviour.
+Investigate the migration snapshot version mismatch and fix it if necessary.
+Update the relevant documentation, run /verify-phase 5, resolve all findings and ensure both reviewers, build and tests pass.
+```
+

@@ -165,3 +165,4 @@ New findings of this round:
 - **OP-01** Confirm the receipt date of the task (deadline, IN-01).
 - **OP-02** Approve the DB trigger guarding history immutability (IN-02), or accept the README disclosure only.
 - **OP-03** Confirm the [ASSUMED] interpretations (GP-01..GP-12); otherwise they stand as written.
+- ~~OP-04~~ closed (Prompt 23): strict order, BL-89 approved. ~~OP-05~~ closed (Prompt 23): advisory lock approved (log decision 22).

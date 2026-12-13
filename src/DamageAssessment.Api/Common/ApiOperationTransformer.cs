@@ -25,6 +25,19 @@ internal sealed class ApiOperationTransformer : IOpenApiOperationTransformer
             };
         }
 
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<RequiresIfMatchAttribute>().Any())
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "If-Match",
+                In = ParameterLocation.Header,
+                Required = true,
+                Description = "The ETag of the request as last read, for example \"3\". Missing is 428, stale is 412.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+            });
+        }
+
         var carriesRequest = context.Description.SupportedResponseTypes
             .Where(r => r.Type == typeof(AssessmentRequestResponse))
             .Select(r => r.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture))

@@ -13,6 +13,9 @@ internal static class ProblemExtensions
             ErrorKind.Validation => StatusCodes.Status400BadRequest,
             ErrorKind.NotFound => StatusCodes.Status404NotFound,
             ErrorKind.Conflict => StatusCodes.Status409Conflict,
+            ErrorKind.PreconditionRequired => StatusCodes.Status428PreconditionRequired,
+            ErrorKind.PreconditionFailed => StatusCodes.Status412PreconditionFailed,
+            ErrorKind.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
             _ => throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "Unmapped error kind."),
         };
         return controller.ProblemWith(status, error.Code, error.Message, error.Fields);

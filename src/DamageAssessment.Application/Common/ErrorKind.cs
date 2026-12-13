@@ -6,4 +6,7 @@ public enum ErrorKind
     Validation,
     NotFound,
     Conflict,
+    PreconditionRequired,
+    PreconditionFailed,
+    PayloadTooLarge,
 }

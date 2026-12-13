@@ -6,10 +6,10 @@ Snapshot written by `/handoff` from commands run at the time; regenerate it, do 
 
 | | |
 |---|---|
-| Written | 2026-12-13 15:01 |
-| Branch / HEAD | `main` / `604b7aa` feat: add assessment intake, validation and idempotency (Phase 4) |
+| Written | 2026-12-13 15:09 |
+| Branch / HEAD | `main` / `a778345` chore: add handoff skill and finalize Phase 4 decisions (on top of `604b7aa`, Phase 4) |
 | Remote | `origin` https://github.com/tazbirul94/PropertyExpert.git (nothing was pushed by Claude) |
-| Working tree | uncommitted, documentation and skills only plus test tags: `CLAUDE.md`, `docs/{Plan,business-logic,requirements,development-log,handoff}.md`, `docs/ai/prompts.md`, `.claude/skills/handoff/`, three test files (BL tags, one contract assertion) |
+| Working tree | only this turn's prompt log entry and log rows (`docs/ai/prompts.md`, `docs/development-log.md`, `docs/handoff.md`); everything before it is committed |
 | Docker | running (needed for `dotnet test`: Testcontainers starts `postgres:17-alpine`) |
 
 ## Phase status
@@ -20,7 +20,7 @@ Snapshot written by `/handoff` from commands run at the time; regenerate it, do 
 | 1 Domain | committed `bb3d272` | PASS | 0:45 | 4 min |
 | 2 Persistence | committed `bfdf748` | PASS | 0:50 | 7 min + 5 min refactors (one type per file, aggregate encapsulation) |
 | 3 API foundation + compose | committed `a750c12` | PASS (NFR-04/17 manual, recorded in the log) | 0:45 | 11 min |
-| 4 Intake | committed `604b7aa` | PASS (arch-reviewer, bl-verifier, built-in `/code-review`); **no outbox event is stored on create yet** (see Pending) | 1:00 | 13 min |
+| 4 Intake | committed `604b7aa` (decisions finalised in `a778345`) | PASS (arch-reviewer, bl-verifier, built-in `/code-review`); **no outbox event is stored on create yet** (Plan now builds it in Phase 5) | 1:00 | 13 min |
 | 5 Lifecycle **+ transactional outbox writes** | **not started** | | 1:15 (was 0:50) | |
 | 6 Reading | not started | | 0:25 | |
 | 7 Notifications (delivery only) | not started | | 0:40 (was 1:05) | |
@@ -36,7 +36,7 @@ Budgets total 6h 30m, unchanged by the move of the outbox writes.
 - `scripts/bl-coverage.sh`: 75 rules, 58 cited by a test. Not cited, all for later phases: BL-67, BL-70 (Phase 5), BL-91 (Phase 5, the event-with-change guarantee), BL-81, BL-82, BL-83 (Phase 6), BL-92..BL-99, BL-100, BL-101 (Phase 7). BL-91 was un-tagged from an intake test on purpose: that test proves the history row, not an event.
 - Outbox check: `grep -rni outbox src` finds one comment only. **No outbox table, entity or event write exists.**
 
-## Decisions made this session (all recorded in the log, decision 20)
+## Decisions in force (recorded in the log, decision 20; committed in `a778345`)
 
 - Approved: no `[Consumes]` on the create endpoint (order of checks); the OpenAPI body is documented as `application/json` only and a contract test asserts it.
 - Approved: BL-28 (text the database cannot store is a `400` field error, never a `500`).
@@ -45,8 +45,7 @@ Budgets total 6h 30m, unchanged by the move of the outbox writes.
 
 ## Pending decisions
 
-1. **OP-01** (`docs/requirements.md` section 6): the receipt date of the task is unconfirmed, so the 7-day deadline is unknown (PDF dated 2026-12-07). Needs the user.
-2. **Uncommitted changes** listed above: the user decides when and how to commit.
+1. **OP-01** (`docs/requirements.md` section 6): the receipt date of the task is unconfirmed, so the 7-day deadline is unknown (PDF dated 2026-12-07). Needs the user. No other approval is open: no `[ASSUMED]` or `awaiting` marker remains in the business rules, Plan or `CLAUDE.md`.
 
 ## Known issues and README notes
 
@@ -71,7 +70,7 @@ Risks and reminders for Phase 5 (from the log and the code):
 
 ## Time (measured, `docs/development-log.md` "Time tracking")
 
-- Total so far: **1h 15m of 8h 00m**, of which 14 min were unmeasured baseline.
+- Total so far: **1h 16m of 8h 00m**, of which 14 min were unmeasured baseline.
 - Remaining planned budget: phases 5-8 = 2h 50m (1:15 + 0:25 + 0:40 + 0:30). Work so far has run well under budget.
 - Rules: warn at 7h, stop at 8h.
 
@@ -81,6 +80,10 @@ Risks and reminders for Phase 5 (from the log and the code):
 2. First actions, test first: (a) `AddOutbox` migration and event writes on create (retrofit) with the atomicity tests of the Plan row, (b) `If-Match` handling and 428/412 on documents and transitions, (c) late-document completion and the forbidden-transition matrix over HTTP, (d) two parallel transitions on one version: exactly one wins and one event exists (T-08), (e) `GET .../history` oldest first by version (BL-75..BL-79a, T-13), (f) OpenAPI operations.
 3. Then Phase 6 (reading), Phase 7 (delivery of the stored events), Phase 8 (README, `/simplify`).
 
+## Corrections made by this handoff
+
+- `docs/development-log.md` Git history table: added `a778345` (it listed commits up to `604b7aa`).
+
 ## Documentation map
 
 See the table in [CLAUDE.md](../CLAUDE.md): [business-logic.md](business-logic.md) (BL rules), [requirements.md](requirements.md) (FR/NFR/T, open points), [Plan.md](Plan.md) (architecture, phases), [development-log.md](development-log.md) (decisions, time, mistakes, commits), [ai/prompts.md](ai/prompts.md) (prompts). Workflow: `/implement-phase <n>`, `/verify-phase <n>`, `/handoff` (`.claude/skills/`).
@@ -88,5 +91,5 @@ See the table in [CLAUDE.md](../CLAUDE.md): [business-logic.md](business-logic.m
 ## Resume prompt
 
 ```text
-Continue the DamageAssessment project (take-home task, 8h limit, about 1h 15m used). Read CLAUDE.md and docs/handoff.md first, then check `git status` and `git log --oneline -5` so you work from the real state. Phases 0-4 are committed; the working tree has uncommitted documentation changes only. Phase 5 now also includes the transactional outbox writes (decision 20 in the development log). Do not commit, push or start Phase 5 without my approval. When I say so, run /implement-phase 5.
+Continue the DamageAssessment project (take-home task, 8h limit, about 1h 16m used). Read CLAUDE.md and docs/handoff.md first, then check `git status` and `git log --oneline -5` so you work from the real state. Phases 0-4 and the handoff skill are committed (HEAD a778345). Phase 5 now also includes the transactional outbox writes (decision 20 in the development log). Do not commit, push or start Phase 5 without my approval. When I say so, run /implement-phase 5.
 ```

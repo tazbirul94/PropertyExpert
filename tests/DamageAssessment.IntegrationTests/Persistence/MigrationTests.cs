@@ -18,7 +18,7 @@ public class MigrationTests
         {
             await using var db = PostgresFixture.CreateDbContext(connectionString);
             start.Wait();
-            await db.Database.MigrateAsync();
+            await db.MigrateWithLockAsync();
         })).ToArray();
         start.Set();
         await Task.WhenAll(instances);

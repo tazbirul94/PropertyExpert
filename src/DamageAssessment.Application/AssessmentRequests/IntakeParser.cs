@@ -18,9 +18,6 @@ public static class IntakeParser
     private const decimal MinAmount = 0.01m;
     private const decimal MaxAmount = 9_999_999_999_999_999.99m;
 
-    // Strict: a lone surrogate throws instead of being replaced silently. Such text cannot be stored by PostgreSQL.
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
     public static ParsedIntake Parse(JsonElement body, DateOnly todayUtc, List<FieldError> errors)
     {
         return new ParsedIntake(
@@ -28,10 +25,10 @@ public static class IntakeParser
             CountryCode: ReadCode(body, "countryCode", 2, errors),
             Currency: ReadCode(body, "currency", 3, errors),
             EstimatedDamageAmount: ReadAmount(body, errors),
-            DamageType: ReadEnum<DamageType>(body, "damageType", required: true, errors),
+            DamageType: JsonFields.ReadEnum<DamageType>(body, "damageType", required: true, errors),
             IncidentDate: ReadIncidentDate(body, todayUtc, errors),
             IsEmergency: ReadIsEmergency(body, errors),
-            Documents: ReadDocuments(body, errors));
+            Documents: DocumentList.Read(body, required: false, errors));
     }
 
     /// <summary>
@@ -60,7 +57,7 @@ public static class IntakeParser
     private static string? ReadExternalOrderId(JsonElement body, List<FieldError> errors)
     {
         const string field = "externalOrderId";
-        if (!TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
+        if (!JsonFields.TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
         {
             return null;
         }
@@ -85,7 +82,7 @@ public static class IntakeParser
     // Country and currency codes: only the format here; whether the country is configured is a database question.
     private static string? ReadCode(JsonElement body, string field, int length, List<FieldError> errors)
     {
-        if (!TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
+        if (!JsonFields.TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
         {
             return null;
         }
@@ -103,7 +100,7 @@ public static class IntakeParser
     private static decimal? ReadAmount(JsonElement body, List<FieldError> errors)
     {
         const string field = "estimatedDamageAmount";
-        if (!TryGetMember(body, field, JsonValueKind.Number, "a number", errors, out var element))
+        if (!JsonFields.TryGetMember(body, field, JsonValueKind.Number, "a number", errors, out var element))
         {
             return null;
         }
@@ -121,38 +118,10 @@ public static class IntakeParser
     // Decimal places ignoring trailing zeros: 4200.500 has 1, 4200.505 has 3 (BL-25).
     private static int DecimalPlaces(decimal value) => (decimal.GetBits(value / 1.000000000000000000000000000000000m)[3] >> 16) & 0xFF;
 
-    private static T? ReadEnum<T>(JsonElement body, string field, bool required, List<FieldError> errors)
-        where T : struct, Enum
-    {
-        if (!TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element, required))
-        {
-            return null;
-        }
-
-        return TryParseEnum<T>(element.GetString()!, out var value)
-            ? value
-            : AddError<T>(errors, field, $"Must be one of: {string.Join(", ", Enum.GetNames<T>())} (case-sensitive).");
-    }
-
-    // Enum.TryParse would accept numbers ("1") and ignore case by option; the contract is the exact name only (BL-20).
-    private static bool TryParseEnum<T>(string text, out T value)
-        where T : struct, Enum
-    {
-        value = default;
-        return Enum.GetNames<T>().Contains(text, StringComparer.Ordinal) && Enum.TryParse(text, ignoreCase: false, out value);
-    }
-
-    private static T? AddError<T>(List<FieldError> errors, string field, string message)
-        where T : struct
-    {
-        errors.Add(new FieldError(field, message));
-        return null;
-    }
-
     private static DateOnly? ReadIncidentDate(JsonElement body, DateOnly todayUtc, List<FieldError> errors)
     {
         const string field = "incidentDate";
-        if (!TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
+        if (!JsonFields.TryGetMember(body, field, JsonValueKind.String, "a string", errors, out var element))
         {
             return null;
         }
@@ -186,88 +155,5 @@ public static class IntakeParser
 
         errors.Add(new FieldError("isEmergency", "Must be a boolean."));
         return false;
-    }
-
-    private static List<DocumentType> ReadDocuments(JsonElement body, List<FieldError> errors)
-    {
-        var documents = new List<DocumentType>();
-        if (!body.TryGetProperty("documents", out var element) || element.ValueKind == JsonValueKind.Null)
-        {
-            return documents;
-        }
-
-        if (element.ValueKind != JsonValueKind.Array)
-        {
-            errors.Add(new FieldError("documents", "Must be an array."));
-            return documents;
-        }
-
-        if (element.GetArrayLength() > MaxDocuments)
-        {
-            errors.Add(new FieldError("documents", $"At most {MaxDocuments} documents are allowed."));
-            return documents;
-        }
-
-        var index = 0;
-        foreach (var entry in element.EnumerateArray())
-        {
-            if (entry.ValueKind == JsonValueKind.String && TryGetText(entry, out var text) && TryParseEnum<DocumentType>(text, out var type))
-            {
-                documents.Add(type);
-            }
-            else
-            {
-                errors.Add(new FieldError($"documents[{index}]", $"Must be one of: {string.Join(", ", Enum.GetNames<DocumentType>())} (case-sensitive)."));
-            }
-
-            index++;
-        }
-
-        return documents;
-    }
-
-    /// <summary>Finds a member of the right JSON type; a missing or null member is "required", a wrong type is reported once.</summary>
-    private static bool TryGetMember(
-        JsonElement body, string field, JsonValueKind expected, string expectedText, List<FieldError> errors, out JsonElement element, bool required = true)
-    {
-        if (!body.TryGetProperty(field, out element) || element.ValueKind == JsonValueKind.Null)
-        {
-            if (required)
-            {
-                errors.Add(new FieldError(field, "Is required."));
-            }
-
-            return false;
-        }
-
-        if (element.ValueKind != expected)
-        {
-            errors.Add(new FieldError(field, $"Must be {expectedText}."));
-            return false;
-        }
-
-        if (expected == JsonValueKind.String && !TryGetText(element, out _))
-        {
-            errors.Add(new FieldError(field, "Must be valid text."));
-            return false;
-        }
-
-        return true;
-    }
-
-    /// <summary>The string value, or false for text that is not valid Unicode (for example a lone surrogate such as "\ud800").</summary>
-    private static bool TryGetText(JsonElement element, out string text)
-    {
-        try
-        {
-            text = element.GetString()!;
-            StrictUtf8.GetByteCount(text);
-            return true;
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or EncoderFallbackException)
-        {
-            text = string.Empty;
-            return false;
-        }
     }
 }

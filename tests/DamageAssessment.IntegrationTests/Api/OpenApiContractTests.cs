@@ -136,6 +136,42 @@ public sealed class OpenApiContractTests : IDisposable
         Assert.That(HasHeader(operation, "200", "ETag"), Is.True);
     }
 
+    [TestCase("/api/assessment-requests/{id}/documents", "AddDocumentsBody")]
+    [TestCase("/api/assessment-requests/{id}/transitions", "TransitionBody")]
+    [Property("Rule", "FR-22"), Property("Rule", "BL-70"), Property("Rule", "BL-67")]
+    public void ChangeOperations_DocumentTheBody_IfMatch_ETag_AndEveryOrderOfChecksStatus(string path, string bodyName)
+    {
+        var operation = Operation(path, "post");
+
+        var bodySchema = operation.GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        Assert.That(bodySchema.GetProperty("$ref").GetString(), Does.EndWith("/" + bodyName));
+        var ifMatch = operation.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "If-Match");
+        Assert.That(ifMatch.GetProperty("in").GetString(), Is.EqualTo("header"));
+        Assert.That(ifMatch.GetProperty("required").GetBoolean(), Is.True);
+        Assert.That(HasResponses(operation, "200", "400", "401", "404", "409", "412", "413", "428"), Is.True);
+        Assert.That(HasHeader(operation, "200", "ETag"), Is.True);
+        Assert.That(
+            operation.GetProperty("responses").GetProperty("428").GetProperty("content").TryGetProperty("application/problem+json", out _),
+            Is.True);
+    }
+
+    [Test, Property("Rule", "FR-22"), Property("Rule", "BL-76")]
+    public void HistoryOperation_DocumentsTheItemsAndTheEntryFields()
+    {
+        var operation = Operation("/api/assessment-requests/{id}/history", "get");
+
+        Assert.That(HasResponses(operation, "200", "401", "404"), Is.True);
+        var entry = Schema("HistoryEntryResponse").GetProperty("properties");
+        foreach (var field in new[] { "version", "occurredAtUtc", "trigger", "statusBefore", "statusAfter", "routeBefore", "routeAfter" })
+        {
+            Assert.That(entry.TryGetProperty(field, out _), Is.True, field);
+        }
+
+        Assert.That(
+            EnumValues(entry.GetProperty("trigger")),
+            Is.EqualTo(new[] { "Created", "DocumentsAdded", "Started", "Completed", "Cancelled" }));
+    }
+
     [Test, Property("Rule", "BL-87")]
     public void ProblemDetailsSchema_DocumentsTheErrorCode()
     {

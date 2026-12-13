@@ -12,7 +12,7 @@ namespace DamageAssessment.Api.Common;
 internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
 {
     private static readonly Type[] DocumentedSchemas =
-        [typeof(CreateAssessmentRequestBody), typeof(AddDocumentsBody), typeof(TransitionBody), typeof(ApiProblemDetails)];
+        [typeof(CreateAssessmentRequestBody), typeof(AddDocumentsBody), typeof(TransitionBody), typeof(HistoryEntryResponse), typeof(ApiProblemDetails)];
 
     public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {

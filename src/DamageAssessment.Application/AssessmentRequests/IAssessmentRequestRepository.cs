@@ -12,8 +12,15 @@ public interface IAssessmentRequestRepository
     Task<AssessmentRequest?> FindByExternalOrderIdAsync(Guid corporationId, string externalOrderId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores the request with its history in one transaction. Returns false, storing nothing, when the corporation already
+    /// Stores the request with its history and its creation event in one transaction. Returns false, storing nothing, when the corporation already
     /// has a request with this order id: the database's unique index decides, not a prior lookup (BL-45).
     /// </summary>
     Task<bool> TryAddAsync(AssessmentRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stores the changes made to a request loaded through this repository (new version, history, and the event of a status
+    /// change) in one transaction. Returns false, storing nothing, when another call changed the same version first: the
+    /// database's version check decides, so exactly one of two parallel changes wins (BL-71).
+    /// </summary>
+    Task<bool> TrySaveChangesAsync(AssessmentRequest request, CancellationToken cancellationToken);
 }

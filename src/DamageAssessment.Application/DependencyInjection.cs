@@ -10,6 +10,9 @@ public static class DependencyInjection
     {
         services.AddScoped<CreateAssessmentRequestHandler>();
         services.AddScoped<GetAssessmentRequestHandler>();
+        services.AddScoped<AddDocumentsHandler>();
+        services.AddScoped<TransitionHandler>();
+        services.AddScoped<GetHistoryHandler>();
         return services;
     }
 }
