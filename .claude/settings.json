@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet --list-sdks)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(scripts/check-architecture.sh)",
+      "Bash(scripts/bl-coverage.sh)",
+      "Bash(scripts/turn-time.sh *)",
+      "Bash(date *)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git add -f *)",
+      "Bash(docker compose down -v *)"
+    ]
+  }
+}

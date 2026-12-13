@@ -21,3 +21,6 @@ TestResults/
 
 # Assignment PDF: kept locally, not tracked
 Technical Task Damage Assessment Intake Service.pdf
+
+# Local Claude Code state
+.claude/.turn-start

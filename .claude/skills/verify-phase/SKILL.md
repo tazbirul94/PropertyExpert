@@ -1,0 +1,16 @@
+---
+name: verify-phase
+description: Verify a finished implementation phase (0-8) against docs/Plan.md, docs/business-logic.md and docs/requirements.md. Runs build, tests, the architecture script and the two read-only reviewer agents, then reports PASS or FAIL. Use before proposing a commit.
+argument-hint: "<phase number 0-8>"
+---
+# Verify phase $ARGUMENTS
+
+Single place where a phase is verified. Do not duplicate these checks elsewhere.
+
+1. Scope: read the phase row in `docs/Plan.md` and the matching FR/NFR/T rows in `docs/requirements.md` (Plan column `P$ARGUMENTS`).
+2. Mechanical checks (run, show results; skip those that need a solution that does not exist yet, saying so):
+   - `dotnet build` (warnings are errors) and `dotnet test` (Docker must be running from Phase 2; if not, FAIL with that reason).
+   - `scripts/check-architecture.sh` and `scripts/bl-coverage.sh`.
+3. Launch the two agents in parallel in one message, each with the phase number: `bl-verifier` (business logic and traceability) and `arch-reviewer` (architecture and simplicity). Pass them nothing else; they read the docs themselves.
+4. Documentation check: `docs/development-log.md` has the progress row, decisions, scope cuts and time row for this phase; `CLAUDE.md` status, layout and commands match reality; the invoking prompt is in `docs/ai/prompts.md`.
+5. Report: one table (check, result), then BLOCKERS first. Verdict PASS only if there are no blockers, build and tests are green and every phase rule has code and a test. Do not fix findings inside this skill; list them. Do not commit.

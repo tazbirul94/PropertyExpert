@@ -16,11 +16,11 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 - Git is initialized (branch `main`). **Never commit or push without the user's explicit approval.** After each step: summarize the changes, show `git status`/diff summary, and suggest a meaningful commit message (imperative, scoped, explains why); wait for approval. After an approved commit, add it (hash, message, date) to the Git history table in `docs/development-log.md`.
 - Work step by step: one small step at a time, verify it (build/test/run, or re-read the file for docs), and report the result before moving on.
 - **Ask for approval before any major architectural decision or breaking change** (DB engine, ORM, project structure, public API shape, schema changes that alter existing migrations, dependency swaps). Present options with a recommendation and wait.
-- **Time limit: 8 hours total** across all sessions (planning, implementation, testing, documentation). Track **measured** time, never estimates and never file timestamps: run `date` as the first command of every working turn and again as the last, then add a row (start, end, category, minutes) to the "Time tracking" table in `docs/development-log.md` and update the running total. Idle gaps between turns are not counted. Minutes for a turn = last `date` minus first `date` of that turn, rounded up to whole minutes, minimum 1; the End column is the last `date` output, never a guess. Keep the log tables chronological. Any time that was not measured must be labelled as such, never silently included. Tell the user when total reaches 7h (approaching limit), and **stop work at 8h**, summarizing what is done and what is cut.
+- **Time limit: 8 hours total** across all sessions (planning, implementation, testing, documentation). Track **measured** time, never estimates and never file timestamps: run `scripts/turn-time.sh start` as the first command of every working turn and `scripts/turn-time.sh end` as the last (it prints start, end and minutes by the rule below), then add a row (start, end, category, minutes) to the "Time tracking" table in `docs/development-log.md` and update the running total. Idle gaps between turns are not counted. Minutes for a turn = last `date` minus first `date` of that turn, rounded up to whole minutes, minimum 1; the End column is the last `date` output, never a guess. Keep the log tables chronological. Any time that was not measured must be labelled as such, never silently included. Tell the user when total reaches 7h (approaching limit), and **stop work at 8h**, summarizing what is done and what is cut.
 - Do not initialize the .NET solution or start implementation until the user says so.
 - Keep `docs/development-log.md` updated throughout the project: every step, decision, scope cut, AI mistake, time entry and approved commit goes in as it happens, not at the end.
 - Keep this file current: whenever a decision is approved or the project structure changes, update CLAUDE.md in the same change.
-- **Prompt logging:** append each of the user's actual prompts, verbatim, to `docs/ai/prompts.md` (numbered, dated, never edited or summarized).
+- **Prompt logging:** append each of the user's actual prompts, verbatim, to `docs/ai/prompts.md` (numbered, never edited or summarized). Heading format `## Prompt N: YYYY-MM-DD HH:MM:SS` with the time from `date` at the first command of the turn. A prompt sent mid-turn gets its own entry.
 - **Development log:** after each meaningful step, update `docs/development-log.md` (progress, approved decisions, commit history).
 - The README must say which AI tools were used and for what, and include one thing the AI got wrong and how it was caught. Record such incidents in the development log under "AI mistakes caught" as they happen.
 
@@ -55,6 +55,27 @@ Rules for using them:
 - Business rules change only in `docs/business-logic.md` (and requirements/Plan if affected), after user approval. Never copy rules into this file.
 - `[PDF]` / `[DEFINED]` / `[APPROVED]` tags in the business rules show where a rule comes from; any new assumption must be tagged `[ASSUMED]`, raised with the user and approved before building on it. Open points: `docs/requirements.md` section 6.
 
+## Workflow: skills, agents, rules (single workflow; keep it simple)
+
+Environment check (2026-12-13): the Superpowers and GSD plugins are **not installed** on this machine (only `watermarks-remover` is) and were not added without asking. Their roles are covered below by project files and built-in Claude Code features. If the user installs them later, do not run their planning/execution workflows in parallel: `docs/Plan.md` is the only plan and `/implement-phase` the only loop; their TDD, debugging or verification skills may be used inside a step.
+
+| When | Use | Notes |
+|---|---|---|
+| Starting a phase (only when the user says so) | `/implement-phase <n>` (`.claude/skills/implement-phase`) | Test-first loop, approval gates, logs, commit proposal. Never starts by itself. |
+| Verifying a phase (called by implement-phase, or on request) | `/verify-phase <n>` (`.claude/skills/verify-phase`) | Build, tests, scripts, then both agents in parallel; PASS/FAIL. The only place verification is defined. |
+| Does the code match business rules / requirements? | agent `bl-verifier` | Read-only; BL rule -> code -> test table; checks the PDF if doubtful. |
+| Does the code match the architecture and stay simple? | agent `arch-reviewer` | Read-only; layers, packages, Plan decisions, YAGNI/DRY/SOLID. |
+| Concurrency-critical phases 4, 5, 7 | built-in `/code-review` (once, on the diff) | Correctness bugs. Phase 8: built-in `/simplify` once. |
+| Searching the repo | built-in Explore agent | Search only. No agents for implementation. |
+| Unplanned decision, new package/abstraction, breaking change | AskUserQuestion | Options plus a recommendation; log the answer. |
+| Debugging a failing test | no special skill | Reproduce, read the failure, fix the cause, add a regression test citing the BL id. |
+
+Rules in `.claude/rules/` load automatically by path: `architecture.md` (for `src/**`) and `testing.md` (for `tests/**`). They point to the Plan and docs; they do not restate business rules.
+
+Scripts (deterministic checks, run by `/verify-phase`, usable any time): `scripts/check-architecture.sh` (layers, forbidden packages, system clock, money types, fixed ports), `scripts/bl-coverage.sh` (BL rules not yet cited by a test), `scripts/turn-time.sh` (measured time). Permissions in `.claude/settings.json`: build, test, git read commands and these scripts are allowed; `git commit`, `git push`, `git add -f` and `docker compose down -v` always ask.
+
+Per-turn routine: `scripts/turn-time.sh start` -> append the prompt to `docs/ai/prompts.md` -> work -> update `docs/development-log.md` -> `scripts/turn-time.sh end` -> summarize and suggest a commit message -> wait for approval.
+
 ## Development standards
 
 - Layered/clean structure with small, focused classes; domain rules (routing, validation, lifecycle) are pure and unit-testable, with the clock injected (`TimeProvider`).
@@ -76,6 +97,8 @@ Git repo with source, tests, README, docker-compose, and this agent config plus 
 ```
 CLAUDE.md
 .gitignore
+.claude/                   # settings.json, rules/ (architecture, testing), skills/ (implement-phase, verify-phase), agents/ (bl-verifier, arch-reviewer)
+scripts/                   # check-architecture.sh, bl-coverage.sh, turn-time.sh
 Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
 docs/
   ai/prompts.md            # verbatim user prompts
@@ -91,4 +114,4 @@ README.md                  # (not yet created)
 
 ## Commands
 
-None yet. Add build/test/run commands here once the solution exists (`dotnet build`, `dotnet test`, `docker compose up`).
+None yet beyond the scripts above. Add build/test/run commands here once the solution exists (`dotnet build`, `dotnet test`, `docker compose up`).
