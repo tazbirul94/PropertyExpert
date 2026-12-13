@@ -1,9 +1,15 @@
+using DamageAssessment.Application.AssessmentRequests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DamageAssessment.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Registers Application services (handlers are added phase by phase).</summary>
-    public static IServiceCollection AddApplication(this IServiceCollection services) => services;
+    /// <summary>Registers the use-case handlers (one small class each, no mediator).</summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<CreateAssessmentRequestHandler>();
+        services.AddScoped<GetAssessmentRequestHandler>();
+        return services;
+    }
 }

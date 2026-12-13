@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 The only implementation workflow of this project. `docs/Plan.md` is the single plan; do not start another planning workflow.
 
+**Standing instructions (the user does not repeat them per phase):** whatever the invoking prompt adds, every run also does steps 4-6 on its own: run `verify-phase` for this phase number, fix every finding and rerun until PASS, run `dotnet build` and `dotnet test` (both green, 0 warnings), update the documentation and the development log, and report blockers or open questions to the user as soon as they appear (AskUserQuestion for decisions). **Never commit, push or start the next phase without the user's approval.**
+
 0. **Gate.** Run `scripts/turn-time.sh start`. Read the total in `docs/development-log.md`: at 7h warn the user, at 8h stop and summarize. Confirm the previous phase is verified and committed (or the user said to proceed). Refuse to start a phase out of order unless the user says so.
 1. **Scope.** Read the phase row in `docs/Plan.md`, the design decisions it cites, the FR/NFR/T rows in `docs/requirements.md` with `P$ARGUMENTS`, and every BL rule they reference. `.claude/rules/*.md` apply automatically when you touch `src/` or `tests/`.
 2. **Approval gate.** If the phase needs something not in the Plan (new package, project, abstraction, schema deviation, behaviour not covered by a BL rule or an [ASSUMED] rule), stop and ask the user with options and a recommendation (AskUserQuestion). Record the answer in the log.

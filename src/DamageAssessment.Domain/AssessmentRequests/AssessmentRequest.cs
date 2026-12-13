@@ -105,6 +105,20 @@ public sealed class AssessmentRequest
     }
 
     /// <summary>
+    /// True when a resubmission carries the same data as the original submission (BL-41, BL-42): documents as a set,
+    /// amount numerically, the order id case-sensitive. The current documents and status are deliberately not compared.
+    /// </summary>
+    public bool IsEquivalentTo(IntakeData intake) =>
+        ExternalOrderId == intake.ExternalOrderId
+        && CountryCode == intake.CountryCode
+        && Currency == intake.Currency
+        && EstimatedDamageAmount == intake.EstimatedDamageAmount
+        && DamageType == intake.DamageType
+        && IncidentDate == intake.IncidentDate
+        && IsEmergency == intake.IsEmergency
+        && _submittedDocuments.ToHashSet().SetEquals(intake.Documents);
+
+    /// <summary>
     /// Adds documents. The limit is checked before the status because an invalid body (400) is answered before a
     /// disallowed status (409). Routing rules 1-3 are never evaluated again (BL-62).
     /// </summary>

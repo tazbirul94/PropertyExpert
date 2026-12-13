@@ -7,6 +7,8 @@ namespace DamageAssessment.Infrastructure.AssessmentRequests;
 
 internal sealed class AssessmentRequestConfiguration : IEntityTypeConfiguration<AssessmentRequest>
 {
+    public const string ExternalOrderIdIndexName = "ux_assessment_requests_corporation_external_order_id";
+
     public void Configure(EntityTypeBuilder<AssessmentRequest> builder)
     {
         builder.ToTable("assessment_requests");
@@ -39,7 +41,7 @@ internal sealed class AssessmentRequestConfiguration : IEntityTypeConfiguration<
         // Idempotency (BL-04, BL-40, BL-45): unique per corporation, case-sensitive, enforced by the database.
         builder.HasIndex(r => new { r.CorporationId, r.ExternalOrderId })
             .IsUnique()
-            .HasDatabaseName("ux_assessment_requests_corporation_external_order_id");
+            .HasDatabaseName(ExternalOrderIdIndexName);
 
         // Keyset pagination, newest first (Plan decision 10).
         builder.HasIndex(r => new { r.CorporationId, r.CreatedAtUtc, r.Id })

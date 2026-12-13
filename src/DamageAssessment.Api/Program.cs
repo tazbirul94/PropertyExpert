@@ -5,6 +5,7 @@ using DamageAssessment.Infrastructure;
 using DamageAssessment.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +17,15 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
 // Enums travel by name (BL-20). MVC serializes the controller responses; the Http options feed the OpenAPI generator.
-builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddControllers(options =>
+    {
+        // Bodies are JSON read by hand (Plan decision 3). The default value providers would parse a form-encoded body before
+        // the action runs and leave nothing to read, so only route and query values are provided.
+        options.ValueProviderFactories.Clear();
+        options.ValueProviderFactories.Add(new RouteValueProviderFactory());
+        options.ValueProviderFactories.Add(new QueryStringValueProviderFactory());
+    })
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemDetailsCustomization.Apply);
 
@@ -25,7 +34,11 @@ builder.Services.AddAuthentication(ApiKeyDefaults.Scheme).AddScheme<Authenticati
 builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<ApiDocumentTransformer>());
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<ApiDocumentTransformer>();
+    options.AddOperationTransformer<ApiOperationTransformer>();
+});
 
 var app = builder.Build();
 

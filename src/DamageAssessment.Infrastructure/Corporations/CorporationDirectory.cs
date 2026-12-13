@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using DamageAssessment.Application.Corporations;
+using DamageAssessment.Domain.AssessmentRequests;
+using DamageAssessment.Domain.Corporations;
 using DamageAssessment.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,5 +18,29 @@ internal sealed class CorporationDirectory(AppDbContext db) : ICorporationDirect
             .Where(c => c.ApiKeyHash == hash)
             .Select(c => (Guid?)c.Id)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<CountryRouting?> FindCountryAsync(Guid corporationId, string countryCode, CancellationToken cancellationToken)
+    {
+        var country = await (
+            from served in db.CorporationCountries
+            join c in db.Countries on served.CountryCode equals c.Code
+            where served.CorporationId == corporationId && served.CountryCode == countryCode
+            select new { c.Code, c.Currency, c.DefaultExpertThreshold, served.ExpertThresholdOverride })
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (country is null)
+        {
+            return null;
+        }
+
+        var alwaysExpert = await db.CorporationExpertDamageTypes
+            .Where(t => t.CorporationId == corporationId)
+            .Select(t => t.DamageType)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var routing = RoutingConfiguration.For(
+            country.DefaultExpertThreshold, country.ExpertThresholdOverride, alwaysExpert.Select(Enum.Parse<DamageType>));
+        return new CountryRouting(country.Code, country.Currency, routing);
     }
 }

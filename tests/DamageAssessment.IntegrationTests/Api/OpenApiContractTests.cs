@@ -94,6 +94,44 @@ public sealed class OpenApiContractTests : IDisposable
             Is.EquivalentTo(new[] { "Start", "Complete", "Cancel" }));
     }
 
+    private JsonElement Operation(string path, string method) => _document.GetProperty("paths").GetProperty(path).GetProperty(method);
+
+    private static bool HasResponses(JsonElement operation, params string[] codes) =>
+        codes.All(code => operation.GetProperty("responses").TryGetProperty(code, out _));
+
+    private static bool HasHeader(JsonElement operation, string code, string header) =>
+        operation.GetProperty("responses").GetProperty(code).TryGetProperty("headers", out var headers) && headers.TryGetProperty(header, out _);
+
+    [Test, Property("Rule", "FR-22"), Property("Rule", "BL-86")]
+    public void CreateOperation_DocumentsTheBody_TheStatusCodes_AndTheResponseHeaders()
+    {
+        var operation = Operation("/api/assessment-requests", "post");
+
+        var bodySchema = operation.GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        Assert.That(bodySchema.GetProperty("$ref").GetString(), Does.EndWith("/CreateAssessmentRequestBody"));
+        Assert.That(operation.GetProperty("requestBody").GetProperty("required").GetBoolean(), Is.True);
+        Assert.That(HasResponses(operation, "200", "201", "400", "401", "409", "413"), Is.True);
+        Assert.That(HasHeader(operation, "201", "ETag"), Is.True);
+        Assert.That(HasHeader(operation, "201", "Location"), Is.True);
+        Assert.That(HasHeader(operation, "200", "ETag"), Is.True);
+        Assert.That(HasHeader(operation, "200", "Location"), Is.False, "only a created request has a new location");
+        Assert.That(
+            operation.GetProperty("responses").GetProperty("409").GetProperty("content").TryGetProperty("application/problem+json", out _),
+            Is.True);
+    }
+
+    [Test, Property("Rule", "FR-22"), Property("Rule", "BL-80")]
+    public void GetOperation_DocumentsTheIdAndTheETag()
+    {
+        var operation = Operation("/api/assessment-requests/{id}", "get");
+
+        var id = operation.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "id");
+        Assert.That(id.GetProperty("in").GetString(), Is.EqualTo("path"));
+        Assert.That(id.GetProperty("schema").GetProperty("format").GetString(), Is.EqualTo("uuid"));
+        Assert.That(HasResponses(operation, "200", "401", "404"), Is.True);
+        Assert.That(HasHeader(operation, "200", "ETag"), Is.True);
+    }
+
     [Test, Property("Rule", "BL-87")]
     public void ProblemDetailsSchema_DocumentsTheErrorCode()
     {

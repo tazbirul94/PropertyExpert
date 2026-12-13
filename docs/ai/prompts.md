@@ -167,3 +167,13 @@ Run /verify-phase 3, fix any findings and update the relevant documentation and 
 I approve internal_error for unexpected server errors and error as a fallback for unmapped framework errors. Keep specific error codes for known cases. For NFR-04, the manual Docker Compose verification is sufficient. Document the actual commands and results and update the verification workflow to accept manual verification where necessary. No additional automated test is needed for this. Keep the existing authentication behaviour and complete the remaining OpenAPI contracts in the relevant phases. Also configure the MVC enum converter before implementing the intake endpoint.
 Update the relevant documentation and development log and run /verify-phase 3 again. Do not commit anything or move to Phase 4 without my approval.
 ```
+
+---
+
+## Prompt 18: 2026-12-13 14:18:35
+
+```text
+/implement-phase 4
+Now let's start with Phase 4 based on our approved plan. Follow our existing architecture, business logic and coding rules. Make sure validation, routing, tenant isolation, idempotency and concurrent requests work properly. Keep the controller thin, maintain transaction consistency, complete the OpenAPI contracts and test with PostgreSQL.
+Also update the implement-phase skill to automatically run the respective verify-phase skill, fix findings, run the build and tests and update the documentation and development log after each phase. I don't want to repeat these instructions every time. Let me know if there are any blockers and always wait for my approval before committing or starting the next phase.
+```
