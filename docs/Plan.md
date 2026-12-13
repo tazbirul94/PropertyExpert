@@ -86,6 +86,7 @@ Api/Common/                  ApiKey auth handler, correlation-id middleware, Pro
 |---|---|---|
 | Npgsql.EntityFrameworkCore.PostgreSQL | Infrastructure | EF Core provider for PostgreSQL |
 | Microsoft.EntityFrameworkCore.Design | Infrastructure (PrivateAssets) | migrations tooling |
+| Microsoft.Extensions.DependencyInjection.Abstractions | Application | `IServiceCollection` for `AddApplication()` (Microsoft abstractions package, allowed by the dependency rules; added in Phase 0) |
 | Microsoft.AspNetCore.OpenApi | Api | built-in OpenAPI document |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | tests | required test framework |
 | Testcontainers.PostgreSql | IntegrationTests | real PostgreSQL, one `dotnet test` command |

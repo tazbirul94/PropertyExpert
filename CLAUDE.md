@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Plan, requirements and business rules approved (amendments of 2026-12-13 included); implementation not started.** Only config and docs exist (`docs/Plan.md` is the plan). No .NET solution yet; wait for the user's go-ahead for Phase 0. Update this section as phases complete.
+**Phase 0 (scaffolding) implemented and verified, awaiting commit approval.** Solution, 6 projects, central build props, architecture test and smoke test exist; no business logic yet. Next: Phase 1 (Domain + unit tests) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -92,26 +92,38 @@ Per-turn routine: `scripts/turn-time.sh start` -> append the prompt to `docs/ai/
 
 Git repo with source, tests, README, docker-compose, and this agent config plus `docs/`. README covers: build/test/run, SDK + Docker versions, design decisions and rejected alternatives, idempotency guarantee and its limits, migrations and multi-instance startup, error codes / `routingReason` values / audit trigger names, event ordering and worker behaviour, what was left out and production steps (key storage, observability, scaling the worker), tests rationale, AI usage (with one mistake caught).
 
-## Repository layout (planned; update when it changes)
+## Repository layout (update when it changes)
 
 ```
 CLAUDE.md
-.gitignore
+.gitignore  .editorconfig
+global.json                # SDK 10.0.100, rollForward latestFeature
+Directory.Build.props      # net10.0, C# 14, nullable, warnings as errors, analysis level latest-recommended
+Directory.Packages.props   # central package versions (add a package only when a phase needs it)
+DamageAssessment.slnx
 .claude/                   # settings.json, rules/ (architecture, testing), skills/ (implement-phase, verify-phase), agents/ (bl-verifier, arch-reviewer)
 scripts/                   # check-architecture.sh, bl-coverage.sh, turn-time.sh
 Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
-docs/
-  ai/prompts.md            # verbatim user prompts
-  development-log.md       # progress, decisions, git history, AI mistakes
-  Plan.md                  # approved implementation plan (phases, decisions, tests)
-  business-logic.md        # all business rules (BL-xx)
-  requirements.md          # FR/NFR/PR, required tests, cross-check, open points
-src/                       # (not yet created) API + domain + infrastructure
-tests/                     # (not yet created)
-docker-compose.yml         # (not yet created)
-README.md                  # (not yet created)
+docs/                      # Plan.md, business-logic.md, requirements.md, development-log.md, ai/prompts.md
+src/
+  DamageAssessment.Domain/           # no references; features: AssessmentRequests, Corporations, Notifications (from Phase 1)
+  DamageAssessment.Application/      # -> Domain; AddApplication() in DependencyInjection.cs
+  DamageAssessment.Infrastructure/   # -> Application, Domain; AddInfrastructure() in DependencyInjection.cs
+  DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (AddControllers, MapControllers), partial Program for tests
+tests/
+  DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs
+  DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; ApiHostSmokeTests.cs (Testcontainers arrives in Phase 2)
+# Not yet created: docker-compose.yml, Dockerfile, .env.example, README.md (Phases 3 and 8)
 ```
 
 ## Commands
 
-None yet beyond the scripts above. Add build/test/run commands here once the solution exists (`dotnet build`, `dotnet test`, `docker compose up`).
+```
+dotnet build DamageAssessment.slnx                 # warnings are errors
+dotnet test DamageAssessment.slnx                  # unit + integration (Docker needed from Phase 2)
+scripts/check-architecture.sh                      # layer/package/clock/money/port rules
+scripts/bl-coverage.sh                             # business rules not yet cited by a test
+scripts/turn-time.sh start | end                   # measured time for the development log
+```
+
+`docker compose up` arrives with Phase 3.

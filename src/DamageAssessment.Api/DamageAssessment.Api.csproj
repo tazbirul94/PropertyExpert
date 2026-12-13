@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\DamageAssessment.Application\DamageAssessment.Application.csproj" />
+    <ProjectReference Include="..\DamageAssessment.Infrastructure\DamageAssessment.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

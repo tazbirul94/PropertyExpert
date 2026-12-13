@@ -14,7 +14,7 @@ allowed() { # project -> allowed project references
     Infrastructure) echo "Application Domain";;
     Api) echo "Application Infrastructure";;
     UnitTests) echo "Domain Application";;
-    IntegrationTests) echo "Api Infrastructure Application Domain";;
+    IntegrationTests) echo "Api Infrastructure";;
   esac
 }
 for layer in Domain Application Infrastructure Api; do

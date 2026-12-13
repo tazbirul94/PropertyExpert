@@ -86,3 +86,20 @@ Update CLAUDE.md with the workflow, including when to use which skill or agent. 
 ```text
 use timestamps whilewrting the prompts.md
 ```
+
+---
+
+## Prompt 10: 2026-12-13 12:50:13
+
+```text
+/implement-phase 0
+Follow our approved plan, architecture and development workflow. Verify the project structure, dependencies, build and test setup using our configured skills and agents. Update the documentation and development log accordingly. Summarize the changes and verification results with a short commit message. Do not commit or start Phase 1 without my approval.
+```
+
+## Prompt 11: 2026-12-13 12:56:26
+
+```text
+/verify-phase 0
+```
+
+---

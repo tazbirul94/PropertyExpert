@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DamageAssessment.Api/DamageAssessment.Api.csproj" />
+    <Project Path="src/DamageAssessment.Application/DamageAssessment.Application.csproj" />
+    <Project Path="src/DamageAssessment.Domain/DamageAssessment.Domain.csproj" />
+    <Project Path="src/DamageAssessment.Infrastructure/DamageAssessment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DamageAssessment.IntegrationTests/DamageAssessment.IntegrationTests.csproj" />
+    <Project Path="tests/DamageAssessment.UnitTests/DamageAssessment.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -15,6 +15,8 @@ Chronological. "Prompt N" refers to `docs/ai/prompts.md`.
 | 2026-12-13 | 6 | Requirements extraction | `docs/business-logic.md` (BL-xx), `docs/requirements.md` (FR/NFR/PR, tests, cross-check against PDF and Plan), documentation map in `CLAUDE.md`. Found IN-01..06 and GP-01..12. |
 | 2026-12-13 | 7 | Approvals and amendments | User approved the history trigger, error codes, anonymous health/OpenAPI and all assumptions. Outbox changed (failed deliveries count, lease token recovery, per-corporation fairness); numeric limits documented; history ordered by version; Docker port handling, OpenAPI for manual schemas and verified migration locking added to the Plan. Log and time tracking repaired. Second commit made `7f9093f`. Implementation not started. |
 | 2026-12-13 | 8-9 | Claude workflow setup | Checked the environment: Superpowers and GSD are **not installed** (only `watermarks-remover`; the official marketplace on disk has neither). Not installed without asking. Created a minimal project-local setup: skills `implement-phase`, `verify-phase`; agents `bl-verifier`, `arch-reviewer`; rules `architecture`, `testing`; scripts `check-architecture.sh`, `bl-coverage.sh`, `turn-time.sh`; `.claude/settings.json` permissions. `CLAUDE.md` got a workflow section (when to use which). Prompt 9: timestamps in `prompts.md` headings (applied, earlier entries backfilled with `~`). Implementation not started. |
+| 2026-12-13 | 10 | Phase 0: scaffolding | `DamageAssessment.slnx` with 4 src + 2 test projects, `global.json` (SDK 10.0.100, latestFeature), `Directory.Build.props` (net10.0, C# 14, nullable, warnings as errors, analysis latest-recommended), `Directory.Packages.props` (central versions, only packages in use), `.editorconfig`, empty `AddApplication`/`AddInfrastructure`, minimal Api `Program.cs` (controllers only). Tests: `DependencyRulesTests` (4, reads csproj references and packages) and `ApiHostSmokeTests` (1, WebApplicationFactory). Build 0 warnings/0 errors; 5 tests pass; architecture script OK. `/verify-phase 0`: arch-reviewer PASS, bl-verifier PASS (no BL rules belong to P0; NFR-01, NFR-09, NFR-10 covered). Awaiting commit approval. |
+| 2026-12-13 | 11 | Phase 0 verification | Re-ran `/verify-phase 0` read-only. Build passed with 0 warnings/0 errors; all 5 tests passed; architecture check passed; BL coverage reported no P0 rules implemented as expected. Both exact custom reviewers were unavailable due to backend model rejection, so two general-purpose read-only fallback reviewers independently returned PASS with no blockers. Repository remains uncommitted and awaiting commit approval. |
 
 ## Approved decisions
 
@@ -32,6 +34,8 @@ Chronological. "Prompt N" refers to `docs/ai/prompts.md`.
 | 10 | 2026-12-13 | Claude workflow: one loop (`/implement-phase`), one verification point (`/verify-phase` with two read-only agents + scripts), built-in `/code-review` for phases 4, 5, 7 and `/simplify` for phase 8; no Superpowers/GSD (not installed); rules in `.claude/rules` by path; commit, push, `git add -f` and `docker compose down -v` always ask. | Installing Superpowers/GSD; one agent per role (implementer, tester, reviewer); hooks | Simplicity and the remaining time budget; avoids two competing workflows. |
 | 11 | 2026-12-13 | `docs/ai/prompts.md` headings carry date and time (`## Prompt N: YYYY-MM-DD HH:MM:SS`). | Date only | User request (Prompt 9). |
 
+| 12 | 2026-12-13 | Phase 0 package/tooling choices: NUnit 4.6.1 (not 5.0.0, proven line), NUnit3TestAdapter 6.4.0, Microsoft.NET.Test.Sdk 18.13.0 (VSTest runner), Mvc.Testing 10.0.16, `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.16 in Application (allowed by the Plan's "Microsoft.Extensions.*.Abstractions if needed"; row added to the Plan table); `AddInfrastructure()` takes no `IConfiguration` yet (avoids an extra package; Phase 2 adds what it needs); `.editorconfig` disables CA1707 in tests so `Method_Scenario_Expected` names work; analysis level `latest-recommended` with warnings as errors; the architecture test reads csproj files, not assembly references (the compiler drops unused references). Smoke test `ApiHostSmokeTests` added although the Plan row does not list it: proves the in-process host boots; replaced by `/health` tests in Phase 3. | NUnit 5.0.0; IConfiguration parameter now; assembly-reference based test | Minimal and inside the approved Plan; reviewer nits from the Phase 0 verification. |
+
 Previously open decisions (.NET version, DB engine, ORM, migrations, idempotency, outbox, cursor, error codes, routingReason, triggers, test approach) are now settled by decision #4 and the user's stack choice (.NET 10, PostgreSQL, EF Core, Testcontainers).
 
 ## Time tracking
@@ -48,12 +52,14 @@ Rule: at the first and the last command of each working turn run `date`. Minutes
 | 2026-12-13 | 6 | 12:20:40 | 12:22:17 | Docs/analysis | 2 | Business logic, requirements, cross-check. (Corrected: end was logged 12:22:30 earlier.) |
 | 2026-12-13 | 7 | 12:34:42 | 12:37:04 | Docs/analysis | 3 | Approvals, amendments, migration-lock check, log repair, commit. |
 | 2026-12-13 | 8-9 | 12:38:59 | 12:42:02 | Setup/analysis | 4 | Environment check, skills/agents/rules/scripts, negative tests, agent dry run, docs, commit. |
+| 2026-12-13 | 10 | 12:50:13 | 12:52:10 | Implementation (Phase 0) | 2 | Scaffolding, architecture + smoke tests, verify-phase 0 with both agents, docs. |
+| 2026-12-13 | 11 | 12:57:43 | 12:59:26 | Verification (Phase 0) | 2 | Re-ran build, tests, scripts, documentation checks and two fallback read-only reviewers. |
 
-**Total so far: 0h 27m of 8h 00m** (14m unmeasured baseline + measured)
+**Total so far: 0h 31m of 8h 00m** (14m unmeasured baseline + measured)
 
 ## Scope cuts
 
-None yet. Record every deliberate cut here, with the reason (feeds the README).
+None yet (after Phase 0). Record every deliberate cut here, with the reason (feeds the README).
 
 ## AI mistakes caught
 
@@ -64,6 +70,9 @@ The README needs at least one; candidates recorded as they happened (all 2026-12
 3. **Wrong time-log end time.** The AI logged 12:30 where the measured end was 12:22. Caught by the AI on re-reading the `date` outputs; the log was corrected, and the rule is now explicit (End = last `date` output).
 4. **Silent no-op check in `scripts/check-architecture.sh`.** The forbidden-package check never fired because `grep` returned status 2 for a missing path and `set -o pipefail` turned the `if` false. Caught by a negative test (a scratch copy with planted violations caught 6 of 7); fixed to search only existing paths and retested.
 5. **Project agents are not hot-loaded.** The AI assumed new `.claude/agents` files could be invoked at once; the Agent tool reported them as unknown in the running session. They load at the next session start; meanwhile `/verify-phase` is verified by dry run through a general-purpose agent.
+
+6. **Script and test disagreed (Phase 0).** `scripts/check-architecture.sh` allowed IntegrationTests to reference Application and Domain; the Plan and `DependencyRulesTests` allow only Api and Infrastructure. Caught by the bl-verifier agent; script aligned to the Plan.
+7. **Circular reference is not a test.** The first planted violation (Domain -> Application) failed in the compiler, so it did not prove the architecture test; a compiling violation (Api -> Domain) was used instead and the test failed as intended.
 
 ## Git commit history
 
