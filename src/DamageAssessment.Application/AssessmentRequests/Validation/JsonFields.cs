@@ -20,8 +20,12 @@ internal static class JsonFields
 
         return TryParseEnum<T>(element.GetString()!, out var value)
             ? value
-            : AddError<T>(errors, field, $"Must be one of: {string.Join(", ", Enum.GetNames<T>())} (case-sensitive).");
+            : AddError<T>(errors, field, EnumMessage<T>());
     }
+
+    /// <summary>The one wording of "not a defined name", shared by body and query-string validation.</summary>
+    internal static string EnumMessage<T>()
+        where T : struct, Enum => $"Must be one of: {string.Join(", ", Enum.GetNames<T>())} (case-sensitive).";
 
     // Enum.TryParse would accept numbers ("1") and ignore case by option; the contract is the exact name only (BL-20).
     internal static bool TryParseEnum<T>(string text, out T value)

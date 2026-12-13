@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phases 0-7 committed (see `git log`; Phase 5 = lifecycle + transactional outbox writes `2e37f17`, Phase 6 = reading `de582bf`, Phase 7 = webhook delivery `e0c2e8f`: dispatcher, leases, retries, worker; delivery is at-least-once, never exactly-once; outcomes are logged, BL-102). Swagger UI for manual testing (decision 27) is implemented and verified, awaiting commit approval.** Next: Phase 8 only when the user says so. Current snapshot, open decisions and the resume prompt: [docs/handoff.md](docs/handoff.md) (written by `/handoff`). Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phases 0-7 committed (see `git log`; Phase 5 = lifecycle + transactional outbox writes `2e37f17`, Phase 6 = reading `de582bf`, Phase 7 = webhook delivery `e0c2e8f`: dispatcher, leases, retries, worker; delivery is at-least-once, never exactly-once; outcomes are logged, BL-102). Swagger UI (decision 27) and the lease validation are committed (`61c8b49`). Phase 8 (README, requirements coverage, one `/simplify` pass, decision 28) is implemented and verified and awaits commit approval.** Next: nothing planned; the only open item is OP-01 (receipt date of the task). Current snapshot, open decisions and the resume prompt: [docs/handoff.md](docs/handoff.md) (written by `/handoff`). Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -122,7 +122,7 @@ tests/
   DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs, AssessmentRequests/ (routing, creation, lifecycle, document tests)
   DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; Infrastructure/ (PostgresFixture = one postgres:17-alpine container per run, TestApiFactory with FakeTimeProvider, SeededCorporations), Persistence/ (seed, request persistence, migration race tests), Api/ (API key, correlation id, problem details, health, OpenAPI contract tests), ProbeController (test-only /api/test endpoints), CapturingLoggerProvider, ApiHostSmokeTests
 Dockerfile  docker-compose.yml  .env.example  .dockerignore   # Phase 3
-# Not yet created: README.md (Phase 8)
+README.md                  # Phase 8: how to build/test/run, decisions, limits, production steps, AI usage
 ```
 
 ## Commands

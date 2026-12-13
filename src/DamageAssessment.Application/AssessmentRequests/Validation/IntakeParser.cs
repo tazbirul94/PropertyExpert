@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using DamageAssessment.Application.Common;
 using DamageAssessment.Application.Corporations;
@@ -14,7 +13,6 @@ namespace DamageAssessment.Application.AssessmentRequests.Validation;
 public static class IntakeParser
 {
     private const int MaxExternalOrderIdLength = 64;
-    private const int MaxDocuments = AssessmentRequest.MaxDocuments;
     private const decimal MinAmount = 0.01m;
     private const decimal MaxAmount = 9_999_999_999_999_999.99m;
 

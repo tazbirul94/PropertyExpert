@@ -16,18 +16,13 @@ public sealed class AddDocumentsHandler(IAssessmentRequestRepository requests, T
             return loaded;
         }
 
-        var body = await readBody(cancellationToken);
-        if (body is null)
+        var parsed = await ChangeGuard.ReadBodyAsync(readBody, cancellationToken);
+        if (!parsed.IsSuccess)
         {
-            return Results.Failure<AssessmentRequest>(AssessmentRequestErrors.PayloadTooLarge());
+            return Results.Failure<AssessmentRequest>(parsed.Error);
         }
 
-        if (!JsonBody.TryParseObject(body, out var document))
-        {
-            return Results.Failure<AssessmentRequest>(AssessmentRequestErrors.InvalidJson("The body must be a JSON object."));
-        }
-
-        using (document)
+        using (var document = parsed.Value)
         {
             var errors = new List<FieldError>();
             var documents = DocumentList.Read(document.RootElement, required: true, errors);

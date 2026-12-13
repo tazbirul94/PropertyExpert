@@ -537,3 +537,296 @@ Verdict: PASS. No blocking items. The suite ran against the current working tree
 
 Do you want me to commit this as one change, "feat: validate lease against attempt timeout; add Swagger UI and response log (decision 26, 27)", or as separate commits for the Swagger UI and the lease validation plus response log?
 ```
+
+---
+
+## Response to Prompt 33 (2026-12-13 17:26:09)
+
+[Prompt 33](prompts.md#prompt-33-2026-12-13-172609)
+
+### Verification: final-state run after /simplify (build, full tests, architecture, BL coverage, fingerprint 674f5fd4) (logged 17:31:19)
+
+```text
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.74
+Passed!  - Failed:     0, Passed:   216, Skipped:     0, Total:   216, Duration: 57 ms - DamageAssessment.UnitTests.dll (net10.0)
+Passed!  - Failed:     0, Passed:   290, Skipped:     0, Total:   290, Duration: 26 s - DamageAssessment.IntegrationTests.dll (net10.0)
+architecture check: OK
+rules: 76, referenced by tests or README: 76, not yet referenced: 0
+674f5fd4ffae6d36dbce654b1ffefc489d646868
+```
+
+### Reviewer: /simplify reuse (Explore agent; the harness indentation was removed) (logged 17:31:19)
+
+```text
+Reuse findings, ranked. I read the Application validation code, the test infrastructure helpers and the test files below. I changed nothing and did not build or run tests.
+
+1. **Test helper "create a request, return its id" is written five times.**
+   - Places:
+     - `tests/DamageAssessment.IntegrationTests/Infrastructure/OutboxTestBase.cs:40-47` (`CreateRequestAsync`)
+     - `tests/DamageAssessment.IntegrationTests/Api/PaginationTests.cs:20` and `:206`
+     - `tests/DamageAssessment.IntegrationTests/Api/GetAssessmentRequestTests.cs:35`
+     - `tests/DamageAssessment.IntegrationTests/Api/OutboxOnIntakeTests.cs:38`
+   - Each does `IntakeRequests.Valid()`, sets `externalOrderId`, calls `PostAsync`, then reads `ReadFromJsonAsync<JsonElement>().GetProperty("id").GetGuid()`.
+   - `LifecycleRequests.CreateAsync` (`Infrastructure/LifecycleRequests.cs:12`) already does this and also returns the ETag.
+   - Fix: call `(await LifecycleRequests.CreateAsync(client, key, orderId)).Id`, or add one `IntakeRequests.CreateAsync(client, key, orderId)` and have the others call it. `OutboxTestBase` also asserts 201 where `CreateAsync` uses `EnsureSuccessStatusCode`, so keep that assert when swapping.
+   - Cost: about 4 to 6 lines per site, and any change to the valid body or the create call has to be made in five places.
+
+2. **`LifecycleRequests` re-implements the private `IntakeRequests.Send`, and three tests build the same request by hand.**
+   - Places:
+     - `Infrastructure/LifecycleRequests.cs:38-52` (`PostRawAsync` builds the request, adds `If-Match`, adds `X-Api-Key`, sends)
+     - `Infrastructure/LifecycleRequests.cs:54-62` (`HistoryAsync`)
+     - `Api/BodyLimitOrderTests.cs:96-101`
+     - `Notifications/OutboxDeliveryTests.cs:159-164` (a hand-built Start transition with a hard-coded `"1"` ETag, where `LifecycleRequests.TransitionAsync(Client, key, id, "\"1\"", "Start")` does the same)
+     - `Api/CreateAssessmentRequestTests.cs:244-248`
+   - The `X-Api-Key` header logic is copied from `IntakeRequests.Send` (`Infrastructure/IntakeRequests.cs:45-53`).
+   - Fix: make `IntakeRequests.Send` `internal` and have `LifecycleRequests.PostRawAsync` and `HistoryAsync` call it. Replace the OutboxDelivery block with `LifecycleRequests.TransitionAsync`.
+   - Cost: the api-key header is added in three places, and the OutboxDelivery block costs about 6 lines.
+
+3. **`CountRequestsAsync` is an identical private method in two test files.**
+   - Places: `tests/DamageAssessment.IntegrationTests/Api/IntakeIdempotencyTests.cs:36-40` and `Api/CreateAssessmentRequestTests.cs:318-322`.
+   - Both do `PostgresFixture.CreateDbContext()` and then `AssessmentRequests.CountAsync()`.
+   - Fix: add one `PostgresFixture.CountRequestsAsync()` next to `ResetRequestsAsync` and `CreateDbContext`.
+   - Cost: a copy-paste pair.
+
+4. **The "Must be one of: ..." enum error message is built in three places.**
+   - Places:
+     - `src/DamageAssessment.Application/AssessmentRequests/Validation/JsonFields.cs:23`
+     - `Validation/ListQueryParser.cs:78`
+     - `Validation/DocumentList.cs:55`
+   - All three produce `$"Must be one of: {string.Join(", ", Enum.GetNames<T>())} (case-sensitive)."`.
+   - Fix: add `JsonFields.EnumMessage<T>()` (internal) and call it from all three. The text stays identical.
+   - Cost: the contract wording is repeated three times, and a wording change risks drift between the JSON and query-string validators.
+   - `ListQueryParser.ReadEnum<T>` (`:65-80`) is also a near-copy of `JsonFields.ReadEnum<T>` (`JsonFields.cs:12-24`). The only difference is the string input and a missing-value case, so it can reuse the message helper.
+
+5. **`NewRequest` and `Now` are duplicated across the two persistence test classes and the unit-test data.**
+   - Places:
+     - `tests/DamageAssessment.IntegrationTests/Persistence/AssessmentRequestRepositoryTests.cs:25-36`
+     - `tests/DamageAssessment.IntegrationTests/Persistence/AssessmentRequestPersistenceTests.cs:13-25`
+     - `tests/DamageAssessment.UnitTests/AssessmentRequests/AssessmentRequestTestData.cs` (`Now`, `Configuration`, `Intake`, `Create`)
+   - All three build the same `AssessmentRequest.Create(Guid.CreateVersion7(), corp, new IntakeData("...","DE","EUR",amount,Water,2026-11-18,false,docs), config, Now)`, with only the amount, config and docs differing.
+   - Fix: one shared builder in the integration test project (the two integration files could share a single `NewRequest(corp, orderId, docs)` with the same signature). Sharing with the unit project would need a project reference, which is not allowed, so I would not do that.
+   - Cost: the same literal values are repeated in three places.
+
+6. **Response-body JSON reading in the API tests repeats the same few shapes.**
+   - Places:
+     - `Api/ListAssessmentRequestsTests.cs:18`, `Api/HistoryEndpointTests.cs:12`, `Api/CreateAssessmentRequestTests.cs:42` and `Api/RoutingIntakeTests.cs:43` (`items` or `errors` arrays mapped to strings)
+     - `Api/OpenApiContractTests.cs:35` (`Strings(JsonElement)`)
+     - about 22 `GetProperty("code").GetString()` calls, with `LifecycleRequests.CodeAsync` used in only 3 of them (`PreconditionTests`, `TransitionEndpointTests`)
+   - Fix: reuse `LifecycleRequests.CodeAsync(response)` where a response is available. Move `Strings(array)` into a shared test-helper class and reuse it for `ErrorFields` and `Missing`.
+   - Cost: each site saves a line or two, and the benefit is mainly consistency. This is lower value, but it is behaviour-neutral.
+
+7. **`ListQueryParser.CountryCodeShape` regex duplicates the country-code format rule in `IntakeParser.ReadCode`.**
+   - Places: `Validation/ListQueryParser.cs:21-22` and `:92-100`, and `Validation/IntakeParser.cs:80-93`.
+   - Both express "exactly two upper-case ASCII letters". `ReadCode` uses `char.IsAsciiLetterUpper`; the parser uses a `[A-Z]{2}` regex.
+   - Fix: a shared internal predicate such as `JsonFields.IsUpperCode(string, int)`, which would also let you drop the `GeneratedRegex` and the `System.Text.RegularExpressions` using.
+   - Cost: the error text differs between the two ("Must be 2 upper-case letters." vs "…two upper-case letters, for example DE."), so keep the messages as they are and share only the predicate. Small.
+
+8. **Optional-member lookup is repeated in `JsonFields` and `IntakeParser`.**
+   - Places: `Validation/IntakeParser.cs:~139-143` (`ReadIsEmergency`), `Validation/DocumentList.cs:~19` and `Validation/JsonFields.cs:~46-55`.
+   - The "member missing or null" check is `!body.TryGetProperty(field, out el) || el.ValueKind == JsonValueKind.Null`. `TryGetMember` already has this for strings and numbers.
+   - Fix: extract a small `JsonFields.TryGetPresent(body, field, out el)` and use it in all three.
+   - Cost: low, a single expression written three times. I rank it last.
+```
+
+### Reviewer: /simplify efficiency (Explore agent; the harness indentation was removed) (logged 17:31:39)
+
+```text
+I read src/ in full and skimmed tests/. I did not run or measure anything, so the costs below are estimates from reading the code. I found 6 worthwhile items and left out the micro-allocations (`Values()`, `ToList().AsReadOnly()`) because they cost nothing measurable.
+
+1. **Outbox claim/record does about 3 DB round trips plus 2 scopes and DbContexts per event (hottest background path).**
+   - File: `/Users/tazbirul/Downloads/Projects/PropertyExpert/src/DamageAssessment.Infrastructure/Notifications/OutboxStore.cs`, lines 26-58 and 67-88. The caller is `OutboxDispatcher.cs:56`, which claims with `max=1`.
+   - Each event costs a begin/select/update/commit transaction, then a separate `SELECT webhook_url FROM corporations` (line 54) on every claim, then a new scope in `RecordAsync` that re-SELECTs the event by id (line 73) before the UPDATE.
+   - Since `max` is always 1, a 100-event backlog is about 100 corporation reads that all return the same URL, plus 100 re-reads of rows the worker just had.
+   - Cheaper:
+     - Fetch the URL once per `ServeAsync` drain, or join it into the claim.
+     - Read it after the commit so BL-101 still holds, which means the URL is still read at delivery time.
+     - Let `RecordAsync` skip the SELECT, for example with `ExecuteUpdate ... WHERE id=@id AND lease_token=@token`, or by attaching a stub entity with the known token as the original value. The lease-token concurrency guarantee stays.
+
+2. **GET by id, history and intake replay load the audit history even where it isn't needed, and the entity is tracked.**
+   - File: `.../Infrastructure/AssessmentRequests/AssessmentRequestRepository.cs`, lines 16-20 (`FindAsync`, `FindByExternalOrderIdAsync`).
+   - `History` is an owned collection that EF auto-includes. `AssessmentRequestResponse` never uses it, as `ListAsync` already notes. So each `GetById` (`GetAssessmentRequestHandler`) and each intake replay or lost-race lookup (`CreateAssessmentRequestHandler.cs:46,58`) pays an extra join (or split query) and materialises every history row. That grows with every change to the request.
+   - Cheaper: add a read-only repository method (or a flag) that uses `AsNoTracking().IgnoreAutoIncludes()`. Use it for GET by id and for `FindByExternalOrderIdAsync`, since `IsEquivalentTo` and the response read only scalar fields and documents. Keep the full load for the change handlers and the history endpoint. The history endpoint could also order in SQL, but that is minor.
+
+3. **Intake's country lookup runs 2 sequential queries on every request.**
+   - File: `.../Infrastructure/Corporations/CorporationDirectory.cs`, lines 23-45 (`FindCountryAsync`). It is called from `CreateAssessmentRequestHandler.cs:30`.
+   - Query 1 joins country to corporation_countries. Query 2 reads the always-expert damage types. That is 2 DB round trips on every intake that gets past validation. Auth adds a third (`FindIdByApiKeyAsync`) and the order-id lookup a fourth. A new-request intake is about 5 round trips including the insert.
+   - This is not caching, because the config is still read on every intake. Cheaper: make it one round trip. Either project the damage types as a correlated subquery or collection inside the first query, or run both selects as one batch. Don't try parallel awaits, because they share one DbContext and would throw.
+
+4. **The intake request body is double-buffered.**
+   - File: `.../Api/Common/BoundedBodyReader.cs`, lines 15-30. `MemoryStream` doubles its buffer as it grows, and `ToArray()` then copies the whole thing again. Each request also allocates an 8 KiB chunk array.
+   - Cheaper: when `ContentLength` is known and within the limit, allocate `new byte[ContentLength]` and use `ReadExactlyAsync`, checking for an extra byte. Otherwise rent the chunk from `ArrayPool`. The handlers take `ReadOnlyMemory<byte>`, so a single exact-size array (or a pooled buffer, if the contract allows) removes about 2 copies and the 8 KiB chunk per request. The 1-byte-over-limit semantics stay the same.
+
+5. **`ListAsync` reads every column of up to 101 rows and tracking is off but the response needs only a subset.**
+   - File: `.../Infrastructure/AssessmentRequests/AssessmentRequestRepository.cs`, lines 22-63. Fetching `PageSize + 1` rows just to detect a next page is fine. The waste is that all columns are materialised, including `SubmittedDocuments`, which the list response does not appear to need, as a full aggregate with its two array columns. Also, `Take` without a covering index means heap fetches for those columns.
+   - Cheaper (modest gain): project to a response-shaped record, or drop `SubmittedDocuments` from the select. Only do this if the response truly omits it. This is the weakest item, so keep it low priority.
+
+6. **`FindCorporationsWithDueEventsAsync` opens a new scope and DbContext on every poll, and includes leased rows.**
+   - File: `.../Infrastructure/Notifications/OutboxStore.cs`, lines 15-24. The scan has no `AsNoTracking`, which makes no difference for a scalar projection. The poll cost is that the filter `lease_until_utc IS NULL OR lease_until_utc < now` is not covered by `ix_outbox_events_due` (corporation_id, status, next_attempt_at_utc), so Postgres filters leased rows after the index scan. This is minor and only matters if many rows sit under a long lease. Migrations are off-limits, so I'd leave it as is or note it for later.
+
+Where I found nothing: the controller and handlers have no independent awaits that could safely be parallel. Everything on a request shares one scoped DbContext, so those awaits must stay sequential. No closures capture large scopes. `Change()` allocates one small delegate per call, which is negligible. The webhook sender already reuses one HttpClient.
+```
+
+### Reviewer: /simplify altitude (Explore agent; the harness indentation was removed) (logged 17:31:39)
+
+```text
+Altitude review of src/ and tests/. No finding needs a package, project, migration or API change. I read the code and ran nothing. Six findings, ranked. Paths are under /Users/tazbirul/Downloads/Projects/PropertyExpert/src.
+
+1. **The body-read/parse/invalid-JSON sequence is copied into both change handlers.**
+   - Where: `DamageAssessment.Application/AssessmentRequests/Lifecycle/TransitionHandler.cs:19-28` and `AddDocumentsHandler.cs:19-28`. `CreateAssessmentRequestHandler.cs:19-22` repeats the parse and InvalidJson part.
+   - Cost: The BL-89 order (404, 428, 412, 413, 400, 409) is spelled out in each handler. A third change endpoint copies it again. If the order or the "must be a JSON object" wording changes in one place, the two handlers drift.
+   - Fix: Add `ChangeGuard.LoadWithBodyAsync(...)`, or `ReadJsonAsync(readBody)` returning `Result<JsonDocument>`. It would do the 413 and InvalidJson mapping after `LoadAsync`. Each handler then keeps only its own field validation and its domain call.
+
+2. **The meaning of a missing If-Match (428) is split between the controller and the Application layer.**
+   - Where: `DamageAssessment.Api/AssessmentRequests/AssessmentRequestsController.cs:143` normalises a blank header to null. `ChangeGuard.cs:25` then decides null means 428.
+   - Cost: The rule "blank equals missing" lives in the Api layer, while the rest of the precondition ladder is in `ChangeGuard`. A second host or a handler-level test sees different behaviour.
+   - Fix: Pass the raw `Request.Headers.IfMatch.ToString()` through, and have `ChangeGuard.LoadAsync` treat null or whitespace as missing. The controller `Change` method then shrinks to call, ETag, Ok.
+
+3. **The 413 for intake is built in the controller, not through the shared error path.**
+   - Where: `AssessmentRequestsController.cs:36-40` builds it with `ProblemWith`. The change endpoints get theirs from `AssessmentRequestErrors.PayloadTooLarge()` (`AssessmentRequestErrors.cs:42-43`) via `this.Problem`.
+   - Cost: There are two definitions of 413, and the detail text already differs: "must not exceed 64 KiB" versus "is too large". The limit is only named on the intake path. The intake handler also takes raw bytes, so the size rule is enforced at a different depth from the other two endpoints.
+   - Fix: Give `CreateAssessmentRequestHandler` the same `BodyReader` and let it return `PayloadTooLarge`, as the change handlers do. Or at least route the controller through one `PayloadTooLarge` factory that takes the limit. Make the detail text identical across the endpoints, or keep the current text per endpoint. This is the only item that touches response detail text.
+
+4. **Documented limits are hard-coded strings that repeat the parser's constants.**
+   - Where: `AssessmentRequestsController.cs:65` says `"1 to 100, default 50."`. The truth is `ListQueryParser.DefaultPageSize` and `MaxPageSize` (`ListQueryParser.cs:11-12`). `:62-64` repeats the "ISO 8601 with Z or an offset" rule from `ListQueryParser`'s regex.
+   - Cost: Changing a limit changes the code but leaves the OpenAPI text wrong. The document transformer's own comment says the contract "cannot drift", but these strings can.
+   - Fix: Use const interpolation, for example `$"1 to {ListQueryParser.MaxPageSize}, default {ListQueryParser.DefaultPageSize}."`. C# allows this in attribute arguments when the parts are const.
+
+5. **`IsEquivalentTo` compares intake fields one by one in the aggregate.**
+   - Where: `DamageAssessment.Domain/AssessmentRequests/AssessmentRequest.cs:111-119`. The same field list is also copied in the constructor (`:21-33`), `ParsedIntake.ToIntakeData` and the EF configuration.
+   - Cost: Adding an intake field means remembering to edit the equality chain. If someone forgets, replays with different data are silently accepted as idempotent (BL-41). Nothing fails to compile.
+   - Fix: Keep the submitted `IntakeData` snapshot as a private member. Compare it with `with { Documents = ... }` or a small `IntakeData.IsSameSubmissionAs` that holds the set comparison. The field list then lives in one type.
+
+6. **The 20-document limit is checked at two depths, and `IntakeParser.MaxDocuments` is dead.**
+   - Where: `DocumentList.cs:34-38` checks the per-body count with its own message. `AssessmentRequest.AddDocuments` (`AssessmentRequest.cs:129`) checks the total, with a different message in `AssessmentRequestErrors.cs:40`. `IntakeParser.cs:17` defines a `MaxDocuments` constant that is never used.
+   - Cost: There are two copies of one business limit, and an unused constant that implies a third. The per-body check is a legitimate fast guard on array size. Without a comment saying so, a reader or editor may remove one of the two checks or change the limit in one place.
+   - Fix: Delete the dead constant in `IntakeParser`. Add one comment in `DocumentList` saying the check only bounds the parse and the aggregate owns the rule. Keep both messages if they must stay as they are.
+
+I considered and did not report these, because they are the right depth or are covered by your accepted list:
+- The outbox-event derivation in `AssessmentRequestRepository.TrySaveAsync` has to share the request's transaction, so it belongs there.
+- `ProblemDetailsCustomization.CodeFor` and the ErrorKind-to-status table in `ProblemExtensions` overlap, but `CodeFor` serves framework-generated errors.
+- Retry-delay recomputation, the worker location and `OutboxEventEntity` placement are accepted.
+```
+
+### Reviewer: arch-reviewer, verify-phase 8 (the harness indentation was removed) (logged 17:31:49)
+
+```text
+Phase 8 review (README, requirements coverage, simplification)
+
+scripts/check-architecture.sh: "architecture check: OK". It printed only the usual "sleep in tests" warnings, all marked justified. `dotnet build` ends with 0 errors. I did not rerun the tests; the final-state fingerprint is yours to check.
+
+Phase 8 scope: README.md is new (222 lines). The code changes are a small /simplify pass. docs/requirements.md gains section 7 (coverage status). scripts/bl-coverage.sh now counts README citations for BL-97. Tests: PostgresFixture.CountRequestsAsync replaces two private duplicates. No new packages, no new types, no layer changes, and the simplification is behaviour-neutral.
+
+BLOCKER
+- None.
+
+SHOULD-FIX
+1. docs/development-log.md has no Phase 8 entry: no progress row, no Time tracking row, and no decision record. Decision 28 is still "Upcoming" at line 77 and line 247, and decision 29 (deadline) is untouched. Under the CLAUDE.md working rules, every step, decision and measured time must be logged as it happens.
+2. The git history table in the log stops at e0c2e8f. Commit 61c8b49 (Swagger UI) is missing from it.
+3. CLAUDE.md is stale:
+   - Line 9 says "Phases 0-7 committed" and gives no Phase 8 state.
+   - Line 125 says "Not yet created: README.md (Phase 8)", but README.md now exists.
+   - The Status section needs a Phase 8 line.
+4. Decision 28 says "/simplify once" and the README says "`/simplify` once at the end". I found no log or response record of that run. Either record it in responses.md and the log, or drop the README claim.
+5. README line 169 states "216 unit and 290 integration tests". I could not confirm these numbers, because the grep I ran to count test attributes failed. The development log last records 457 tests, at Phase 6. Check the README figures against the real `dotnet test` output, or remove the exact counts so they cannot go stale.
+6. The README says SDK "built here with 10.0.400" and Docker 29.2.1. The log supports both (Phase 0 entry). Re-confirm them before you submit.
+
+NIT
+- src/DamageAssessment.Application/AssessmentRequests/Lifecycle/ChangeGuard.cs: the class is described as the shared preconditions plus the order of checks. It now also holds body reading (`ReadBodyAsync`). This is a justified DRY extraction (two handlers shared identical code) and the class stays small. If you want single responsibility to read more strictly, a one-line summary change would do.
+- JsonFields.EnumMessage<T> is `internal` and is now also used by ListQueryParser and DocumentList. This is correct DRY, and the folder dependency still runs one way (Validation uses none of Intake, Lifecycle or Queries).
+- The new README content that I checked against the code and log is consistent:
+  - the error codes
+  - the routingReason values
+  - audit triggers
+  - the ordering and at-least-once statement (BL-97)
+  - the decision 26 production limitations (10 items, README items 1-6)
+  - the package list, including Swashbuckle.AspNetCore.SwaggerUI, which matches Plan decision 27
+  - the "one thing the AI got wrong" section
+
+Verdict: PASS on architecture and code. The documentation housekeeping above (items 1-5) should be fixed before the Phase 8 commit proposal.
+```
+
+### Reviewer: bl-verifier, verify-phase 8 (the harness indentation was removed) (logged 17:32:23)
+
+```text
+Phase 8 verification: PASS (no blocking items).
+
+Tests: dotnet test passed 216 unit and 290 integration tests, 0 failed, matching the README counts. scripts/bl-coverage.sh reports 76 of 76 rules referenced. Phase 8 adds no BL code rules; the rows checked are NFR-03, NFR-09, NFR-14, NFR-16, NFR-17 and GP-11, plus the Plan phase-8 checklist.
+
+| rule | code / doc | test | verdict |
+|---|---|---|---|
+| NFR-16 build/test/run, SDK + Docker versions | README.md:22-38 (SDK 10.0.100 matches global.json, Docker 29.2.1 matches `docker --version`) | n/a | OK |
+| NFR-03 migrations and several instances | README.md:148-154 | migration race tests cited | OK |
+| NFR-17 port conflicts | README.md:42; matches docker-compose.yml:11,36 and .env.example | n/a | OK, thin: no separate troubleshooting heading, fix is stated |
+| NFR-14 key storage and rotation | README.md:195 | n/a | OK |
+| NFR-09 libraries justified | README.md:132; decision 27 for Swashbuckle.SwaggerUI | n/a | OK |
+| GP-11 clock skew | README.md:189 | n/a | OK |
+| Plan 8: decisions and rejected alternatives | README.md:114-132 | n/a | OK |
+| Plan 8: idempotency guarantee and limits | README.md:134-146 | 50 parallel requests across two instances | OK |
+| Plan 8: error codes, routingReason, triggers | README.md:90-112 | n/a | OK (not compared to src/ code by code) |
+| Plan 8: event ordering and worker, at-least-once | README.md:156-165 | n/a | OK |
+| Plan 8: decision 26 production limitations (all 10) | README.md:186-200 | n/a | OK |
+| Plan 8: tests rationale and untested areas | README.md:167-178 | n/a | OK |
+| Plan 8: AI usage plus one real mistake | README.md:202-209; traceable to the "AI mistakes caught" section of docs/development-log.md (line 347) | n/a | OK |
+| Plan 8: final review of CLAUDE.md and dev log | CLAUDE.md Status line | n/a | GAP, non-blocking |
+
+Unjustified behaviour and loose ends:
+- CLAUDE.md Status still says Phase 7 "awaits commit approval", but git log shows Phase 7 (e0c2e8f) and Swagger (61c8b49) are committed. Its layout section also says the README is "Not yet created", but README.md exists (untracked).
+- The working tree has uncommitted edits to Application handlers and parsers (AddDocumentsHandler, ChangeGuard, TransitionHandler, DocumentList, IntakeParser, JsonFields, ListQueryParser), two integration tests and PostgresFixture. They are not Phase 8 docs work and I did not check them against the BL rules. Confirm they are intended and logged.
+- No unapproved [ASSUMED] tags found for this phase. docs/ai/responses.md and scripts/log-response.sh exist, as the README says.
+
+Verdict: PASS. Non-blocking, in order: (1) update the CLAUDE.md Status and layout lines; (2) explain or commit the uncommitted source and test edits; (3) optionally add a short port-troubleshooting heading for NFR-17.
+
+Files: /Users/tazbirul/Downloads/Projects/PropertyExpert/README.md, /Users/tazbirul/Downloads/Projects/PropertyExpert/CLAUDE.md, /Users/tazbirul/Downloads/Projects/PropertyExpert/docs/Plan.md, /Users/tazbirul/Downloads/Projects/PropertyExpert/docs/development-log.md.
+```
+
+### Reply (logged 17:32:40)
+
+```text
+**Phase 8 is implemented and verified (both reviewers PASS). Nothing is committed.**
+
+## What changed
+- **`README.md`** covers every item of the task's README checklist. The facts come from the code, tests, BL rules and logged runs, and I removed or confirmed anything unverified before the review (AI mistake 27):
+  - versions, build/test/run, port handling and troubleshooting, seed keys, configuration and Swagger;
+  - API summary and one request from HTTP to the database;
+  - error codes, `routingReason` values, audit triggers and event types;
+  - design decisions with rejected alternatives;
+  - idempotency under concurrency and where it ends;
+  - migrations with several instances;
+  - notifications: at-least-once, no ordering guarantee (BL-97), what two workers do;
+  - tests: levels, rationale and what is knowingly untested;
+  - what was left out, plus the production steps (key storage and rotation, scaling the worker, observability) and the ten decision 26 limitations;
+  - AI tools, one real mistake and the repository map.
+- **Requirements coverage:** `docs/requirements.md` section 7 maps each Phase 8 requirement to a README section. `scripts/bl-coverage.sh` now counts README citations, so BL-97 is no longer a gap (76 of 76). **No missing requirement found.**
+- **`/simplify` (once, whole codebase, four agents).** I applied only four behaviour-neutral fixes:
+  - a dead constant and unused `using`;
+  - one enum error message instead of three copies;
+  - `ChangeGuard.ReadBodyAsync` replacing the identical body-read sequence in both change handlers;
+  - one `CountRequestsAsync` test helper.
+- **Skipped, with reasons in decision 28:** the efficiency items (outbox round trips, history loaded on GET, two intake queries, body buffering), which need measuring; and several altitude and reuse items that change wording or layers, or are only churn.
+- **Workflow:** every reviewer report and verification output of this turn is verbatim in `docs/ai/responses.md` (Prompt 33). `CLAUDE.md` status and layout, the commit table (`61c8b49`), decision 28, scope cuts, mistake 27 and time are updated.
+
+## Final-state checks (fingerprint `674f5fd4…`, same before and after the reviewers)
+| Check | Result |
+|---|---|
+| Build | 0 warnings, 0 errors |
+| Tests | 216/216 unit, 290/290 integration |
+| Architecture script | OK |
+| BL coverage | 76 of 76 |
+| `bl-verifier` | PASS |
+| `arch-reviewer` | PASS, no blockers |
+
+## Blockers and open items
+- **OP-01 (needs you):** I don't know when you received the task. The PDF is dated 7 Dec and asks for a return within 7 days, so the latest date is about 14 Dec, which is tomorrow if you received it that day.
+- **Submission:** sending the repository (a link, or an archive that includes `.git`) is your step.
+- **Untested in a browser:** I could not click through Swagger UI, so its API calls were checked with curl. This is stated in the README.
+- **README attention:** it says the PDF is kept out of Git. Check you are happy with that before sending.
+
+## Status
+- **Tree:** `git status` shows `README.md`, `docs/`, `scripts/bl-coverage.sh`, `CLAUDE.md`, 7 `src/` files and 3 test files, some staged and some not.
+- **Time:** 2h 37m of 8h.
+
+Do you want me to commit this as one change, "docs: add README and requirements coverage; simplify validation and change handlers (Phase 8, decision 28)"?
+```

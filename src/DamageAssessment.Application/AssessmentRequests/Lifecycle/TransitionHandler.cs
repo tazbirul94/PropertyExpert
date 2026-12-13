@@ -16,18 +16,13 @@ public sealed class TransitionHandler(IAssessmentRequestRepository requests, Tim
             return loaded;
         }
 
-        var body = await readBody(cancellationToken);
-        if (body is null)
+        var parsed = await ChangeGuard.ReadBodyAsync(readBody, cancellationToken);
+        if (!parsed.IsSuccess)
         {
-            return Results.Failure<AssessmentRequest>(AssessmentRequestErrors.PayloadTooLarge());
+            return Results.Failure<AssessmentRequest>(parsed.Error);
         }
 
-        if (!JsonBody.TryParseObject(body, out var document))
-        {
-            return Results.Failure<AssessmentRequest>(AssessmentRequestErrors.InvalidJson("The body must be a JSON object."));
-        }
-
-        using (document)
+        using (var document = parsed.Value)
         {
             var errors = new List<FieldError>();
             var action = JsonFields.ReadEnum<TransitionAction>(document.RootElement, "action", required: true, errors);

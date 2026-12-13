@@ -52,7 +52,7 @@ internal static class DocumentList
             }
             else
             {
-                errors.Add(new FieldError($"documents[{index}]", $"Must be one of: {string.Join(", ", Enum.GetNames<DocumentType>())} (case-sensitive)."));
+                errors.Add(new FieldError($"documents[{index}]", JsonFields.EnumMessage<DocumentType>()));
             }
 
             index++;

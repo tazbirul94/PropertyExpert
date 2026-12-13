@@ -33,12 +33,6 @@ public sealed class IntakeIdempotencyTests : IDisposable
         _factory.Dispose();
     }
 
-    private static async Task<int> CountRequestsAsync()
-    {
-        await using var db = PostgresFixture.CreateDbContext();
-        return await db.AssessmentRequests.CountAsync();
-    }
-
     [Test, Property("Rule", "BL-40"), Property("Rule", "BL-43")]
     public async Task IdenticalResubmission_Returns200WithTheOriginal()
     {
@@ -52,7 +46,7 @@ public sealed class IntakeIdempotencyTests : IDisposable
         Assert.That(repeated.GetProperty("id").GetGuid(), Is.EqualTo(original.GetProperty("id").GetGuid()));
         Assert.That(repeated.GetProperty("createdAtUtc").GetString(), Is.EqualTo(original.GetProperty("createdAtUtc").GetString()));
         Assert.That(second.Headers.ETag?.Tag, Is.EqualTo("\"1\""));
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(1));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(1));
     }
 
     [Test, Property("Rule", "BL-40"), Property("Rule", "BL-87")]
@@ -69,7 +63,7 @@ public sealed class IntakeIdempotencyTests : IDisposable
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.That(problem.GetProperty("code").GetString(), Is.EqualTo("external_order_id_conflict"));
         Assert.That(problem.GetProperty("detail").GetString(), Does.Contain("ORD-2026-001"));
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(1));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(1));
     }
 
     [Test, Property("Rule", "BL-41")]
@@ -103,7 +97,7 @@ public sealed class IntakeIdempotencyTests : IDisposable
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), variant.ToJsonString());
         }
 
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(1));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(1));
     }
 
     [Test, Property("Rule", "BL-41")]
@@ -221,7 +215,7 @@ public sealed class IntakeIdempotencyTests : IDisposable
         Assert.That(results.Count(r => r.StatusCode == HttpStatusCode.Created), Is.EqualTo(1));
         Assert.That(results.Count(r => r.StatusCode == HttpStatusCode.OK), Is.EqualTo(49));
         Assert.That(results.Select(r => r.Body.GetProperty("id").GetGuid()).Distinct().Count(), Is.EqualTo(1), "everybody got the same request");
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(1));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(1));
         await using var db = PostgresFixture.CreateDbContext();
         Assert.That(await db.AssessmentRequests.SelectMany(r => r.History).CountAsync(), Is.EqualTo(1), "one history row, no orphans from losers");
     }
@@ -245,7 +239,7 @@ public sealed class IntakeIdempotencyTests : IDisposable
 
         Assert.That(statuses.Count(s => s == HttpStatusCode.Created), Is.EqualTo(1));
         Assert.That(statuses.Count(s => s == HttpStatusCode.Conflict), Is.EqualTo(19));
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(1));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(1));
     }
 
     [Test, Property("Rule", "BL-04")]
@@ -261,6 +255,6 @@ public sealed class IntakeIdempotencyTests : IDisposable
         var results = await Task.WhenAll(tasks);
 
         Assert.That(results.Count(r => r.StatusCode == HttpStatusCode.Created), Is.EqualTo(2));
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(2));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(2));
     }
 }

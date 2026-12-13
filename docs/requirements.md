@@ -167,3 +167,20 @@ New findings of this round:
 - **OP-02** Approve the DB trigger guarding history immutability (IN-02), or accept the README disclosure only.
 - **OP-03** Confirm the [ASSUMED] interpretations (GP-01..GP-12); otherwise they stand as written.
 - ~~OP-04~~ closed (Prompt 23): strict order, BL-89 approved. ~~OP-05~~ closed (Prompt 23): advisory lock approved (log decision 22).
+
+## 7. Coverage status at the end of Phase 8
+
+Where each Phase 8 requirement is answered (README section names are headings in [../README.md](../README.md)). Everything else is covered by tests: see `scripts/bl-coverage.sh` and the rule-to-test tables in [ai/responses.md](ai/responses.md) (reviewer reports).
+
+| Requirement | Answered in |
+|---|---|
+| NFR-03 migrations and several instances | README "Migrations and starting several instances" |
+| NFR-09 libraries justified | README "Main design decisions" (packages row), [Plan.md](Plan.md) "Dependencies" |
+| NFR-14 key handling and rotation | README "What was left out", production step 1 |
+| NFR-16 build, test, run, versions | README "Prerequisites and versions", "Build, test, run" |
+| NFR-17 no fixed host ports, troubleshooting | README "Build, test, run" (port range, `.env`, `docker compose port`) |
+| GP-11 clock skew | README "What was left out" (known limits) |
+| PDF README checklist: design decisions, idempotency and its limit, error codes / `routingReason` / triggers, ordering and worker with several instances, left out and production, tests rationale and untested, AI tools and one mistake | README sections of the same names |
+| BL-97 README states ordering and two-worker behaviour | README "Notifications: ordering and the worker" |
+
+Open: **OP-01** (receipt date of the task, so the 7-day deadline) is the only item that needs the user. The submission itself (a link or archive with `.git`, sent to the named contact) is the user's step.

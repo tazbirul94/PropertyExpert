@@ -38,6 +38,7 @@ Chronological. "Prompt N" refers to `docs/ai/prompts.md`.
 | 2026-12-13 | 30 | Phase 7 approval, delivery logging, production limitations | Decision 26 approved with the worker staying in Api. BL-102 added: `OutboxDispatcher` logs delivered, not applicable, retry scheduled, permanently failed, lease recovered and discarded results with ids and a short reason only (never URL, host, payload, exception text); `OutboxDelivery` gained `FailedAttempts` and `LeaseRecovered`; package `Microsoft.Extensions.Logging.Abstractions` in Application; 5 logging tests (2 mutation checks fail as expected). At-least-once wording made explicit (BL-100, decision 26). Ten production limitations recorded in decision 26 for the Phase 8 README (Plan Phase 8 row points to them). |
 | 2026-12-13 | 31 | Swagger UI (decision 27) | `Swashbuckle.AspNetCore.SwaggerUI` only, gated by `Swagger:Enabled` (Development, compose), native OpenAPI kept; forbidden list narrowed to the generator packages; 3 tests; compose check recorded under "Manual verification"; verify-phase 7 PASS. Outputs: [responses.md](ai/responses.md), Prompt 31 (recovered). |
 | 2026-12-13 | 32 | Lease validation, response log | `DeliveryPolicy.Validate()` (lease >= attempt timeout + 5 s, called by `AddInfrastructure`, start fails otherwise; BL-100, decision 26), 7 tests (mutation check: 4 fail without the margin). `docs/ai/responses.md` + `scripts/log-response.sh`, wired into CLAUDE.md, implement-phase and verify-phase (PR-08). Logging starts at Prompt 32; Prompts 30-31 recovered from the live session; Prompts 1-29 have no preserved outputs and are not backfilled. Final-state run and both reviewers: PASS (outputs in [responses.md](ai/responses.md), Prompt 32). |
+| 2026-12-13 | 33 | Phase 8: README, requirements coverage, simplification (decision 28) | `README.md` written from the task checklist and checked against code, tests and logs; `docs/requirements.md` section 7 maps the Phase 8 requirements; `scripts/bl-coverage.sh` counts README citations (76 of 76); one `/simplify` pass with four agents (4 behaviour-neutral fixes applied, the rest listed as skipped with reasons); port troubleshooting paragraph; AI mistake 27. Final-state run (216 unit, 290 integration, architecture OK, fingerprint 674f5fd4) and both reviewers PASS. Outputs: [responses.md](ai/responses.md), Prompt 33. |
 
 ## Decisions
 
@@ -74,7 +75,8 @@ How decisions are recorded (the workflow rule is in [CLAUDE.md](../CLAUDE.md), "
 | 25 | Application and Api folder structure by responsibility | Approved | Prompt 28 |
 | 26 | Phase 7 delivery design (incl. delivery logging, worker stays in Api) | Approved | Prompt 30, Plan 9, BL-92..BL-102 |
 | 27 | Swagger UI for manual testing (native OpenAPI stays) | Approved | Prompt 31, Plan 12, FR-22, decision 17 |
-| 28-29 | Upcoming (Phase 8 and the deadline) | Upcoming / Open | see the end of this section |
+| 28 | Phase 8: README, requirements coverage, simplification pass | Within Plan | Prompt 33, Plan Phase 8, BL-97, NFR-03/09/14/16/17 |
+| 29 | Upcoming: OP-01, receipt date and deadline | Open | see the end of this section |
 
 ### Decision 1: Project name and documentation layout
 **Status:** Approved (2026-12-13, Prompt 1). **Context:** a take-home task with a live interview, so everything must be explainable. **Options:** any name or layout. **Decision:** project `DamageAssessment`; `CLAUDE.md` plus `docs/` as the documentation map. **Why:** the user asked for it; one place per kind of fact avoids duplication.
@@ -243,8 +245,16 @@ How decisions are recorded (the workflow rule is in [CLAUDE.md](../CLAUDE.md), "
 - *Verified manually through the running UI assets (record below):* compose run, UI and document fetched, all six operations called as the UI would. A click-through in a browser was **not** possible (the Chrome extension was not connected); the calls were made with curl against the same document.
 - *Limits (README):* the page is public like the document, so it must stay off in production (default); only the stock page, no customisation.
 
+### Decision 28: Phase 8, README, requirements coverage and the simplification pass
+**Status:** Within Plan (Phase 8 row); no new package, schema or API change.
+- *Context:* the last phase: README per the task's checklist, a check of the requirements against what exists, one `/simplify` pass, final verification. The user asked to avoid refactoring, dependencies and scope expansion.
+- *README* (`README.md`): prerequisites and versions, build/test/run with the port handling, seed keys, configuration table, API summary and one request from HTTP to the database, error codes / `routingReason` / audit triggers / event types, design decisions with rejected alternatives, idempotency under concurrency and where it ends, migrations with several instances, notifications (at-least-once, no ordering guarantee, two workers: BL-97), tests (levels, rationale, knowingly untested), what was cut and the production limitations of decision 26 (items 1-10 are spread over "known limits" and "before production"), AI tools and one real mistake, repository map. Every fact was checked against code, tests, the BL rules or the logged runs; the first draft contained unverified claims (see AI mistake 27) and they were removed or confirmed before the verification run.
+- *Requirements coverage:* `docs/requirements.md` section 7 maps each Phase 8 requirement (NFR-03/09/14/16/17, GP-11, the PDF README checklist, BL-97) to a README section. `scripts/bl-coverage.sh` now also counts a README citation, so the one README-only rule (BL-97) is no longer reported as a gap: 76 of 76. No requirement was found missing.
+- *`/simplify` (once, whole codebase, four read-only agents: reuse, simplification, efficiency, altitude; reports in `responses.md`, Prompt 33).* **Applied (behaviour-neutral):** dead `MaxDocuments` constant and unused `using` in `IntakeParser`; one `JsonFields.EnumMessage<T>()` instead of three copies of the enum error text (wording unchanged); `ChangeGuard.ReadBodyAsync` replaces the identical body-read/413/400 sequence in `AddDocumentsHandler` and `TransitionHandler` (order of checks unchanged, covered by `BodyLimitOrderTests`); one `PostgresFixture.CountRequestsAsync` instead of two private copies in tests. **Skipped, with reason:** efficiency items (outbox claim/record round trips, history loaded on GET, two intake queries, body double buffering) change data access or hot paths and need measurement; kept for the production list. Moving the 413 for intake into the handler and passing the raw `If-Match` through change response wording or layer behaviour: not behaviour-neutral. Documented limits as constants in OpenAPI text, `IsEquivalentTo` via the stored snapshot, a shared test request builder, replacing hand-built test requests, the no-op EF `Property` lines (they sit beside the migration snapshot; not worth the risk), the `ToList().AsReadOnly()` in the list handler (a defensive copy, touched by mistake 24) and the repeated log parameters in `OutboxDispatcher`: debatable or churn, no defect.
+- *Scope cuts:* none new; see "Scope cuts" and the README "What was left out".
+- *Verified:* final-state run after the last edit and both reviewers; outputs in `docs/ai/responses.md`, Prompt 33.
+
 ### Upcoming decisions (not decided yet; each needs approval only if it leaves the Plan)
-- **28 (Phase 8), Within Plan:** README content (list in CLAUDE.md "Deliverables"), `/simplify` once; scope cuts only in the Plan's order and logged.
 - **29 (Open, needs the user):** OP-01, the receipt date of the task and therefore the 7-day deadline.
 
 
@@ -286,8 +296,9 @@ Rule: at the first and the last command of each working turn run `date`. Minutes
 | 2026-12-13 | 30 | 16:53:01 | 16:56:44 | Phase 7 approval, logging, limitations, verify-phase 7 | 4 | BL-102 logging with 5 tests, docs, verification run: FAIL on an unplanned Swagger UI package (see below). (`turn-time.sh` printed start 16:55:11 because the start was re-run; the first `date` of the turn, 16:53:01, is used. Reviewer agents still running at this point, their time not included.) |
 | 2026-12-13 | 31 | 17:05:40 | 17:11:27 | Swagger UI (decision 27) + verify-phase 7 | 6 | UI package gated by `Swagger:Enabled`, 3 tests (test first: found the 401 from the fallback policy), compose run with the API calls made as the UI would (browser not connected), forbidden list narrowed, docs, final checks and both reviewers: PASS. The Phase 7 commit `e0c2e8f` was made outside this session in between. |
 | 2026-12-13 | 32 | 17:19:33 | 17:24:08 | Lease validation + response log | 5 | Tests first, `Validate()`, mutation check, response log script and file, 9 recovered entries for Prompts 30-31, workflow edits, final-state run, both reviewers. |
+| 2026-12-13 | 33 | 17:26:09 | 17:32:25 | Implementation (Phase 8) | 7 | README, requirements coverage, `/simplify` (four agents), four small simplifications, docs, final-state run, both reviewers. |
 
-**Total so far: 2h 30m of 8h 00m** (14m unmeasured baseline + measured)
+**Total so far: 2h 37m of 8h 00m** (14m unmeasured baseline + measured)
 
 ## Manual verification
 
@@ -342,7 +353,7 @@ Rules the user approved for manual verification instead of an automated test (`/
 
 ## Scope cuts
 
-None yet (after Phase 7). Deferred, not cut: `outbox_events` table moves from Phase 2 to Phase 5 (decisions 14k and 20; delivery stays in Phase 7). Record every deliberate cut here, with the reason (feeds the README).
+None cut from the required scope (final, after Phase 8). Deliberate omissions are listed in the README "What was left out" (no frontend, rate limiting, metrics, admin API for configuration, separate migrator job). Deferred, not cut: `outbox_events` table moves from Phase 2 to Phase 5 (decisions 14k and 20; delivery stays in Phase 7). Record every deliberate cut here, with the reason (feeds the README).
 
 ## AI mistakes caught
 
@@ -374,6 +385,7 @@ The README needs at least one; candidates recorded as they happened (all 2026-12
 23. **Body read before the preconditions (Phase 5).** The AI read the 64 KiB body in the controller before calling the handler and then proposed to document that as an exception to the PDF order of checks (BL-89 `[ASSUMED]`) instead of keeping the order. Caught by the built-in `/code-review`; the user chose the strict order, and the handlers now read the body through a delegate after 404, 428, 412.
 25. **Tests written after the code (Phase 7).** The AI wrote the dispatcher before its tests, so no test was seen failing first; the tests passed at once. Caught by itself: it removed the lease check and `SKIP LOCKED` one at a time and confirmed a test fails each time. The reviewers and `/code-review` then found three real defects in the first design: a lease started before the global queue (duplicates), an unhandled `NotSupportedException` for non-http URLs, and the configuration binder appending to the default backoff; all fixed with tests.
 26. **Tests after code again (Phase 7 logging).** Even after mistake 25 the AI wrote the logging code before its tests. The tests passed on first run, so they had not been seen to fail; two mutations (log call for the last attempt replaced, lease-recovery log removed) were then applied and each made a test fail, which restored the evidence. Lesson: the failing test comes first, including for small additions.
+27. **README claims not checked against the repo (Phase 8, caught by the AI's own verification pass).** The first README draft stated things from memory: that tests start "many instances" against the migration lock (the test runs eight concurrent migrations), that two corporations' parallel requests were tested (true, but not read until checked), a reason for choosing PostgreSQL ("also runs on ARM") that no decision recorded, "Docker Desktop" and a specific model name that nothing in the repo shows. Each was checked against the test files and decision records before the verification run; four were corrected. Lesson: documentation is code under the same rule, and a claim needs a file to point to.
 24. **Verdict reported for code that changed after the last test run (Phase 6 follow-up, caught by the user).** After `bl-verifier` and `arch-reviewer` returned PASS, the AI applied a reviewer's NIT (`.ToList()` to `.ToList().AsReadOnly()` in `ListAssessmentRequestsHandler`), ran only `dotnet build`, and reported the phase as verified with a summary that said the tests had not been rerun. The full test run came afterwards, in a later command, and passed (199 unit, 258 integration), so the final code happened to be green, but the workflow was broken: a verdict was given for code that no test run had covered, and the reviewers had read the code before the edit. Cause: no rule said that a reviewer fix is a code edit that restarts the build and test step, and nothing could show it. Fix: one rule file, `.claude/skills/verify-phase/final-state-rule.md`, linked from both skills and `CLAUDE.md`, plus `scripts/code-fingerprint.sh` (a hash of every code file; equal before the test run and before the verdict means nothing changed in between). Decision 24 below. For the README AI-usage section.
 
 ## Git commit history
@@ -394,3 +406,4 @@ Repository initialized 2026-12-13 on branch `main`. The hash of a commit is reco
 | 2026-12-13 | 2e37f17 | feat: add lifecycle endpoints and transactional outbox writes (Phase 5) |
 | 2026-12-13 | de582bf | feat: add filtered list with stable keyset pagination (Phase 6) |
 | 2026-12-13 | e0c2e8f | feat: add webhook delivery with leases, retries and per-corporation fairness (Phase 7) |
+| 2026-12-13 | 61c8b49 | feat: add Swagger UI and strengthen outbox reliability |

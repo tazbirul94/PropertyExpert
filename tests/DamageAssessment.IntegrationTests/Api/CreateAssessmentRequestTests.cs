@@ -108,7 +108,7 @@ public sealed class CreateAssessmentRequestTests : IDisposable
             ErrorFields(problem),
             Is.EquivalentTo(new[] { "externalOrderId", "estimatedDamageAmount", "damageType", "incidentDate", "documents[1]" }));
         Assert.That(problem.GetProperty("errors").EnumerateArray().All(e => e.GetProperty("message").GetString()!.Length > 0), Is.True);
-        Assert.That(await CountRequestsAsync(), Is.Zero, "nothing is stored when validation fails");
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.Zero, "nothing is stored when validation fails");
     }
 
     [TestCase("{ not json")]
@@ -279,7 +279,7 @@ public sealed class CreateAssessmentRequestTests : IDisposable
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.That(problem.GetProperty("code").GetString(), Is.EqualTo("payload_too_large"));
-        Assert.That(await CountRequestsAsync(), Is.Zero);
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.Zero);
     }
 
     [Test, Property("Rule", "BL-02"), Property("Rule", "BL-86")]
@@ -299,7 +299,7 @@ public sealed class CreateAssessmentRequestTests : IDisposable
         Assert.That(statusA, Is.EqualTo(HttpStatusCode.Created));
         Assert.That(statusB, Is.EqualTo(HttpStatusCode.Created));
         Assert.That(createdA.GetProperty("id").GetGuid(), Is.Not.EqualTo(createdB.GetProperty("id").GetGuid()));
-        Assert.That(await CountRequestsAsync(), Is.EqualTo(2));
+        Assert.That(await PostgresFixture.CountRequestsAsync(), Is.EqualTo(2));
     }
 
     [Test, Property("Rule", "BL-75")]
@@ -313,11 +313,5 @@ public sealed class CreateAssessmentRequestTests : IDisposable
         Assert.That(stored.History, Has.Count.EqualTo(1));
         Assert.That(stored.History[0].Version, Is.EqualTo(1));
         Assert.That(stored.History[0].Trigger.ToString(), Is.EqualTo("Created"));
-    }
-
-    private static async Task<int> CountRequestsAsync()
-    {
-        await using var db = PostgresFixture.CreateDbContext();
-        return await db.AssessmentRequests.CountAsync();
     }
 }

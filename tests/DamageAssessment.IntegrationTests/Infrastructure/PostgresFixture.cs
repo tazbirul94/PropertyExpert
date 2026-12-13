@@ -51,6 +51,12 @@ public sealed class PostgresFixture
     }
 
     /// <summary>Deletes request data (history and outbox events included). Configuration and seed tables are never touched.</summary>
+    public static async Task<int> CountRequestsAsync()
+    {
+        await using var db = CreateDbContext();
+        return await db.AssessmentRequests.CountAsync();
+    }
+
     public static async Task ResetRequestsAsync()
     {
         await using var db = CreateDbContext();

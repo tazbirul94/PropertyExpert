@@ -75,7 +75,7 @@ public static partial class ListQueryParser
             return value;
         }
 
-        errors.Add(new FieldError(field, $"Must be one of: {string.Join(", ", Enum.GetNames<T>())} (case-sensitive)."));
+        errors.Add(new FieldError(field, JsonFields.EnumMessage<T>()));
         return null;
     }
 
