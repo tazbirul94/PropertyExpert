@@ -278,3 +278,19 @@ I noticed that the assessment requests folders are becoming crowded with classes
 Keep our existing Clean Architecture and feature based organization, but group the application classes into intake, lifecycle, queries and validation. Separate the API contracts from the controller. Follow separation of concerns, high cohesion, KISS and clean code principles. Avoid unnecessary folders, abstractions and changes to business logic.
 Update the namespaces, references, CLAUDE.md and architecture rules accordingly. Run the final build, full test suite and verification after all changes. Do not commit without my approval.
 ```
+
+## Prompt 29: 2026-12-13 16:34:08
+
+```text
+/implement-phase 7
+Follow our existing architecture, folder organization, coding rules and development workflow. Make sure outbox delivery, lease management, retries, tenant independent processing and concurrent workers work correctly. Address the deferred outbox encapsulation improvement as well.
+Let me know if there are any blockers or decisions to be made.
+```
+
+## Prompt 30: 2026-12-13 16:53:01
+
+```text
+I approve decision 26 and keeping the background worker in the API project. Make sure we describe the delivery guarantee as at-least-once, not exactly-once. Add structured logging for delivery outcomes, retries, permanent failures and lease recovery without exposing sensitive information.
+Document the remaining production limitations for Phase 8. Update the relevant documentation and development log, run /verify-phase 7 and ensure all final-state checks pass.
+Do not commit or start Phase 8 without my approval.
+```

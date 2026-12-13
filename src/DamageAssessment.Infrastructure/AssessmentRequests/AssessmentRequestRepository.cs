@@ -101,17 +101,13 @@ internal sealed class AssessmentRequestRepository(AppDbContext db) : IAssessment
         }
     }
 
-    private static OutboxEventEntity ToEvent(AssessmentRequest request, HistoryEntry entry) => new()
-    {
-        Id = Guid.CreateVersion7(entry.OccurredAtUtc),
-        RequestId = request.Id,
-        CorporationId = request.CorporationId,
-        Type = entry.Trigger == AuditTrigger.Created ? OutboxEventTypes.Created : OutboxEventTypes.StatusChanged,
-        OccurredAtUtc = entry.OccurredAtUtc,
-        Sequence = entry.Version,
-        Status = OutboxStatus.Pending,
-        NextAttemptAtUtc = entry.OccurredAtUtc,
-    };
+    private static OutboxEventEntity ToEvent(AssessmentRequest request, HistoryEntry entry) => OutboxEventEntity.Create(
+        Guid.CreateVersion7(entry.OccurredAtUtc),
+        request.Id,
+        request.CorporationId,
+        entry.Trigger == AuditTrigger.Created ? OutboxEventTypes.Created : OutboxEventTypes.StatusChanged,
+        entry.OccurredAtUtc,
+        entry.Version);
 
     private static bool IsDuplicateOrderId(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation

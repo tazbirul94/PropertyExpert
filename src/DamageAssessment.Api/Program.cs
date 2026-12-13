@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using DamageAssessment.Api.Common;
+using DamageAssessment.Api.Notifications;
 using DamageAssessment.Application;
+using DamageAssessment.Application.Notifications;
 using DamageAssessment.Infrastructure;
 using DamageAssessment.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
@@ -14,7 +16,12 @@ var connectionString = builder.Configuration.GetConnectionString("DamageAssessme
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+var deliveryPolicy = builder.Configuration.GetSection("Outbox").Get<DeliveryPolicy>() ?? new DeliveryPolicy();
+builder.Services.AddInfrastructure(connectionString, deliveryPolicy);
+if (builder.Configuration.GetValue("Outbox:WorkerEnabled", true))
+{
+    builder.Services.AddHostedService<OutboxWorker>();
+}
 
 // Enums travel by name (BL-20). MVC serializes the controller responses; the Http options feed the OpenAPI generator.
 builder.Services.AddControllers(options =>
