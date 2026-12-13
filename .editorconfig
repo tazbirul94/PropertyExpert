@@ -13,3 +13,4 @@ indent_size = 2
 # Test names follow Method_Scenario_Expected (.claude/rules/testing.md).
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none

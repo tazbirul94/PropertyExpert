@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phase 0 (scaffolding) implemented and verified, awaiting commit approval.** Solution, 6 projects, central build props, architecture test and smoke test exist; no business logic yet. Next: Phase 1 (Domain + unit tests) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phase 0 committed (`8bd3007`). Phase 1 (Domain + unit tests) implemented and verified, awaiting commit approval.** Domain has routing, lifecycle, documents, history and versioning with 54 new unit tests (58 in total) citing BL rules. Next: Phase 2 (persistence + Testcontainers; Docker must be running) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -106,12 +106,12 @@ scripts/                   # check-architecture.sh, bl-coverage.sh, turn-time.sh
 Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
 docs/                      # Plan.md, business-logic.md, requirements.md, development-log.md, ai/prompts.md
 src/
-  DamageAssessment.Domain/           # no references; features: AssessmentRequests, Corporations, Notifications (from Phase 1)
+  DamageAssessment.Domain/           # no references. AssessmentRequests/ (AssessmentRequest aggregate, IntakeData, ChangeResult, HistoryEntry, RoutingPolicy, Vocabulary enums), Corporations/ (RoutingConfiguration); Notifications/ arrives in Phase 7
   DamageAssessment.Application/      # -> Domain; AddApplication() in DependencyInjection.cs
   DamageAssessment.Infrastructure/   # -> Application, Domain; AddInfrastructure() in DependencyInjection.cs
   DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (AddControllers, MapControllers), partial Program for tests
 tests/
-  DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs
+  DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs, AssessmentRequests/ (routing, creation, lifecycle, document tests)
   DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; ApiHostSmokeTests.cs (Testcontainers arrives in Phase 2)
 # Not yet created: docker-compose.yml, Dockerfile, .env.example, README.md (Phases 3 and 8)
 ```

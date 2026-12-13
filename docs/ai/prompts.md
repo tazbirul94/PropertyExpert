@@ -103,3 +103,14 @@ Follow our approved plan, architecture and development workflow. Verify the proj
 ```
 
 ---
+
+---
+
+## Prompt 12: 2026-12-13 13:03:21
+
+```text
+/implement-phase 1
+Implement the domain model and business logic according to our approved plan and documented requirements. Cover routing decisions, lifecycle transitions, document handling and edge cases with unit tests. Keep the domain independent of infrastructure and avoid unnecessary abstractions.
+Also run /verify-phase 1 after implementation, fix any findings and update the documentation and development log.
+Do not commit or start Phase 2 without my approval.
+```
