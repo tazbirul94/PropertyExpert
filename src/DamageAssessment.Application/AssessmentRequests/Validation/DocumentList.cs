@@ -2,7 +2,7 @@ using System.Text.Json;
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Validation;
 
 /// <summary>
 /// The <c>documents</c> array of a body, shared by intake and by adding documents (BL-60): same allowed values, case-sensitive,

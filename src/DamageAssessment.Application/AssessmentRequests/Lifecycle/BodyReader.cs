@@ -1,4 +1,4 @@
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Lifecycle;
 
 /// <summary>
 /// Reads the request body on demand, or returns null when it exceeds the size limit. Passed to the change handlers so the body

@@ -1,4 +1,9 @@
+using DamageAssessment.Api.AssessmentRequests.Contracts;
 using DamageAssessment.Api.Common;
+using DamageAssessment.Application.AssessmentRequests.Intake;
+using DamageAssessment.Application.AssessmentRequests.Lifecycle;
+using DamageAssessment.Application.AssessmentRequests.Queries;
+using DamageAssessment.Application.AssessmentRequests.Validation;
 using DamageAssessment.Application.AssessmentRequests;
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
@@ -13,6 +18,7 @@ namespace DamageAssessment.Api.AssessmentRequests;
 public sealed class AssessmentRequestsController(
     CreateAssessmentRequestHandler create,
     GetAssessmentRequestHandler get,
+    ListAssessmentRequestsHandler list,
     AddDocumentsHandler addDocuments,
     TransitionHandler transition,
     GetHistoryHandler history) : ControllerBase
@@ -45,6 +51,35 @@ public sealed class AssessmentRequestsController(
             ? CreatedAtAction(nameof(GetById), new { id = response.Id }, response)
             : Ok(response);
     }
+
+    /// <summary>
+    /// Lists the calling corporation's requests, newest first. Every parameter is optional, may be given once and must not be empty;
+    /// times are ISO 8601 with Z or an offset (URL-encode a <c>+</c> as <c>%2B</c>).
+    /// </summary>
+    [HttpGet]
+    [DocumentedQueryParameter("status", "Exact status name, for example Open.")]
+    [DocumentedQueryParameter("route", "Exact route name: ManualReview or AutomaticReview.")]
+    [DocumentedQueryParameter("countryCode", "Two upper-case letters, for example DE. An unknown code gives an empty list.")]
+    [DocumentedQueryParameter("createdFrom", "ISO 8601 time with Z or an offset; requests created at or after it.")]
+    [DocumentedQueryParameter("createdTo", "ISO 8601 time with Z or an offset; requests created before it.")]
+    [DocumentedQueryParameter("pageSize", "1 to 100, default 50.")]
+    [DocumentedQueryParameter("cursor", "The nextCursor of the previous page, unchanged.")]
+    [ProducesResponseType<AssessmentRequestListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> List(CancellationToken cancellationToken)
+    {
+        // Read from the raw query, not through model binding: binding drops empty values and cannot tell one value from two.
+        var result = await list.HandleAsync(
+            User.GetCorporationId(),
+            new ListRequestsQuery(
+                Values("status"), Values("route"), Values("countryCode"), Values("createdFrom"), Values("createdTo"), Values("pageSize"), Values("cursor")),
+            cancellationToken);
+        return result.IsSuccess
+            ? Ok(new AssessmentRequestListResponse([.. result.Value.Items.Select(AssessmentRequestResponse.From)], result.Value.NextCursor))
+            : this.Problem(result.Error);
+    }
+
+    private string[]? Values(string name) => Request.Query.TryGetValue(name, out var values) ? [.. values.Select(v => v ?? "")] : null;
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<AssessmentRequestResponse>(StatusCodes.Status200OK)]

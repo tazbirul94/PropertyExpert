@@ -11,6 +11,10 @@ internal static class AssessmentRequestErrors
     public static AppError ValidationFailed(IReadOnlyList<FieldError> fields) =>
         new(ErrorCodes.ValidationFailed, ErrorKind.Validation, "The request is invalid. See errors for every failing field.", fields);
 
+    // Query-string problems have their own code; body problems stay validation_failed (BL-88).
+    public static AppError InvalidFilter(IReadOnlyList<FieldError> fields) =>
+        new(ErrorCodes.InvalidFilter, ErrorKind.Validation, "A query parameter is invalid. See errors for every failing parameter.", fields);
+
     public static AppError ExternalOrderIdConflict(string externalOrderId) =>
         new(
             ErrorCodes.ExternalOrderIdConflict,

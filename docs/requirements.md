@@ -128,6 +128,7 @@ Cross-checked on 2026-12-13 (first round, extended in 5.4) against the PDF (all 
 | GP-10 | Cursor tied to the filters it was created with | Not enforced (YAGNI); a cursor with different filters still gives a consistent keyset page | BL-82 |
 | GP-11 | Clock skew between API instances affects `createdAtUtc` ordering and lease times | Accepted and documented; keyset ordering uses `(createdAtUtc, id)` with v7 ids as tiebreaker | Plan 10, P8 |
 | GP-12 | Reading `createdFrom`/`createdTo` with no offset | Reject (`400`); an explicit `Z` or offset is required | BL-83 |
+| GP-13 | Empty (`status=`) or repeated (`status=A&status=B`) query parameters | Reject (`400 invalid_filter`) for every supported parameter; all failures aggregated in one response (approved in Prompt 26) | BL-83 |
 
 ### 5.3 Items confirmed present in all three sources
 

@@ -1,7 +1,7 @@
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Queries;
 
 public sealed class GetAssessmentRequestHandler(IAssessmentRequestRepository requests)
 {

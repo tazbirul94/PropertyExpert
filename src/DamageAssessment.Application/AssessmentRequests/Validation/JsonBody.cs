@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Validation;
 
 /// <summary>Reading a hand-parsed request body (Plan decision 3); shared by every endpoint that takes a JSON object.</summary>
 internal static class JsonBody

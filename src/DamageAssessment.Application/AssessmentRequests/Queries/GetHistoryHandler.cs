@@ -1,7 +1,7 @@
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Queries;
 
 /// <summary>The audit entries of one request, oldest first (BL-76). Ordered by version, never by time (BL-79).</summary>
 public sealed class GetHistoryHandler(IAssessmentRequestRepository requests)

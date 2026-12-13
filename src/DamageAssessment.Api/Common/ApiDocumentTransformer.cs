@@ -1,3 +1,4 @@
+using DamageAssessment.Api.AssessmentRequests.Contracts;
 using DamageAssessment.Api.AssessmentRequests;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;

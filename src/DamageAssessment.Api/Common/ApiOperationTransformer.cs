@@ -1,3 +1,4 @@
+using DamageAssessment.Api.AssessmentRequests.Contracts;
 using DamageAssessment.Api.AssessmentRequests;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -23,6 +24,19 @@ internal sealed class ApiOperationTransformer : IOpenApiOperationTransformer
                     ["application/json"] = new() { Schema = new OpenApiSchemaReference(body.BodyType.Name, context.Document) },
                 },
             };
+        }
+
+        foreach (var parameter in context.Description.ActionDescriptor.EndpointMetadata.OfType<DocumentedQueryParameterAttribute>())
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = parameter.Name,
+                In = ParameterLocation.Query,
+                Required = false,
+                Description = parameter.Description,
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+            });
         }
 
         if (context.Description.ActionDescriptor.EndpointMetadata.OfType<RequiresIfMatchAttribute>().Any())

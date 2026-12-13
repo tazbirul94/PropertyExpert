@@ -1,3 +1,6 @@
+using DamageAssessment.Application.AssessmentRequests.Intake;
+using DamageAssessment.Application.AssessmentRequests.Lifecycle;
+using DamageAssessment.Application.AssessmentRequests.Queries;
 using DamageAssessment.Application.AssessmentRequests;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,6 +13,7 @@ public static class DependencyInjection
     {
         services.AddScoped<CreateAssessmentRequestHandler>();
         services.AddScoped<GetAssessmentRequestHandler>();
+        services.AddScoped<ListAssessmentRequestsHandler>();
         services.AddScoped<AddDocumentsHandler>();
         services.AddScoped<TransitionHandler>();
         services.AddScoped<GetHistoryHandler>();

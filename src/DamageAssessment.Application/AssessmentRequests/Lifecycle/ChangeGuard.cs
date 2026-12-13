@@ -1,7 +1,7 @@
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Lifecycle;
 
 /// <summary>
 /// The checks every change of an existing request shares, in the order of section 10.1: 404 (only within the caller's

@@ -152,7 +152,7 @@ Endpoint: `POST /api/assessment-requests/{id}/transitions` with `{ "action": "St
 | `cursor` | optional, opaque, taken from the previous page |
 
 - BL-82 [PDF] Response: `{ "items": [...], "nextCursor": "..." }`, `nextCursor` is `null` on the last page. An invalid filter value or cursor is `400` in the standard error format.
-- BL-83 [APPROVED] Filter validity: `status`/`route` must be a defined enum value (exact case); `countryCode` must be two upper-case letters (an unknown but well-formed code returns an empty list); times must parse as ISO 8601 with `Z` or an offset (normalised to UTC); `pageSize` < 1 is `400`.
+- BL-83 [APPROVED] Filter validity: `status`/`route` must be a defined enum value (exact case); `countryCode` must be two upper-case letters (an unknown but well-formed code returns an empty list); times must parse as ISO 8601 with `Z` or an offset (normalised to UTC); `pageSize` must be a whole number from 1 to 100 (below 1 or above 100 is `400`, not clamped). Every supported parameter follows the same gate before its own format check: it may appear **at most once** and must **not be empty**; `status=`, a bare `status` and `status=Open&status=Open` are each `400`, even when every value is valid (an empty or repeated value would otherwise hide a client bug behind a result that looks right). All failing parameters are reported together in one `invalid_filter` response, one entry per parameter (field = parameter name). Parameter names are case-insensitive (ASP.NET Core); unsupported parameters are ignored. [APPROVED 2026-12-13, Prompt 26]
 
 ## 9. Notifications (webhooks)
 

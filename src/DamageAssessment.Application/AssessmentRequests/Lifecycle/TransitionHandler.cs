@@ -1,10 +1,11 @@
+using DamageAssessment.Application.AssessmentRequests.Validation;
 using DamageAssessment.Application.Common;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Lifecycle;
 
-/// <summary>Adds documents to an existing request (BL-60..BL-64). Order of checks: 404, 428, 412, 413, 400, 409 (BL-89).</summary>
-public sealed class AddDocumentsHandler(IAssessmentRequestRepository requests, TimeProvider clock)
+/// <summary>Start, Complete or Cancel an existing request (BL-51, BL-65..BL-67). Order of checks: 404, 428, 412, 413, 400, 409 (BL-89).</summary>
+public sealed class TransitionHandler(IAssessmentRequestRepository requests, TimeProvider clock)
 {
     public async Task<Result<AssessmentRequest>> HandleAsync(
         Guid corporationId, Guid id, string? ifMatch, BodyReader readBody, CancellationToken cancellationToken)
@@ -29,20 +30,16 @@ public sealed class AddDocumentsHandler(IAssessmentRequestRepository requests, T
         using (document)
         {
             var errors = new List<FieldError>();
-            var documents = DocumentList.Read(document.RootElement, required: true, errors);
-            if (errors.Count > 0)
+            var action = JsonFields.ReadEnum<TransitionAction>(document.RootElement, "action", required: true, errors);
+            if (action is null)
             {
                 return Results.Failure<AssessmentRequest>(AssessmentRequestErrors.ValidationFailed(errors));
             }
 
             var request = loaded.Value;
-            var outcome = request.AddDocuments(documents, clock.GetUtcNow());
-            return outcome switch
-            {
-                ChangeResult.Applied => await ChangeGuard.SaveAsync(requests, request, cancellationToken),
-                ChangeResult.DocumentLimitExceeded => Results.Failure<AssessmentRequest>(AssessmentRequestErrors.DocumentLimitExceeded()),
-                _ => Results.Failure<AssessmentRequest>(AssessmentRequestErrors.DocumentsNotAllowed(request.Status)),
-            };
+            return request.Apply(action.Value, clock.GetUtcNow()) == ChangeResult.Applied
+                ? await ChangeGuard.SaveAsync(requests, request, cancellationToken)
+                : Results.Failure<AssessmentRequest>(AssessmentRequestErrors.InvalidTransition(request.Status, action.Value));
         }
     }
 }

@@ -231,3 +231,50 @@ Investigate the migration snapshot version mismatch and fix it if necessary.
 Update the relevant documentation, run /verify-phase 5, resolve all findings and ensure both reviewers, build and tests pass.
 ```
 
+
+---
+
+## Prompt 24: 2026-12-13 16:00:45
+
+```text
+/handoff
+```
+
+
+---
+
+## Prompt 25: 2026-12-13 16:04:35
+
+```text
+Read CLAUDE.md and docs/handoff.md and verify the current project state. Now start /implement-phase 6 based on our approved plan. Make sure filtering, stable cursor based pagination, tenant isolation and concurrent inserts are handled correctly. Follow our existing development workflow and let me know if there are any blockers or decisions to be made.
+```
+
+
+---
+
+## Prompt 26: 2026-12-13 16:13:53
+
+```text
+Return 400 invalid_filter for both empty and repeated query parameters. Keep the validation consistent across all supported query parameters and aggregate all validation errors.
+Update BL-83, decision 23(e) and the relevant documentation. Add integration tests, run /verify-phase 6 and make sure all checks pass.
+```
+
+
+---
+
+## Prompt 27: 2026-12-13 16:23:14
+
+```text
+I noticed that you changed the implementation after the final verification without rerunning the tests. This violates our existing development workflow. Update the implement-phase and verify-phase skills to ensure that the build and full test suite always run after the last source or test code change, including fixes from reviewers. Verification must not be marked as passed if any code changes remain untested. Keep this rule in a single place and reference it from both skills without duplicating instructions. Document this verification gap in the development log, run the final checks and wait for my approval before committing.
+```
+
+
+---
+
+## Prompt 28: 2026-12-13 16:27:07
+
+```text
+I noticed that the assessment requests folders are becoming crowded with classes having different responsibilities.
+Keep our existing Clean Architecture and feature based organization, but group the application classes into intake, lifecycle, queries and validation. Separate the API contracts from the controller. Follow separation of concerns, high cohesion, KISS and clean code principles. Avoid unnecessary folders, abstractions and changes to business logic.
+Update the namespaces, references, CLAUDE.md and architecture rules accordingly. Run the final build, full test suite and verification after all changes. Do not commit without my approval.
+```

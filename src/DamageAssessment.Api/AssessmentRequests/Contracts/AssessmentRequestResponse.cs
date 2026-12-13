@@ -1,6 +1,6 @@
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Api.AssessmentRequests;
+namespace DamageAssessment.Api.AssessmentRequests.Contracts;
 
 /// <summary>The representation of a request on the wire (BL-86). Times are UTC with a <c>Z</c> suffix.</summary>
 public sealed record AssessmentRequestResponse(

@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using DamageAssessment.Application.Common;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Validation;
 
 /// <summary>Reading single members of a hand-parsed JSON body (Plan decision 3); each problem becomes a field error.</summary>
 internal static class JsonFields

@@ -38,6 +38,10 @@ internal static class IntakeRequests
     public static Task<HttpResponseMessage> GetAsync(HttpClient client, string? apiKey, Guid id) =>
         Send(client, apiKey, new HttpRequestMessage(HttpMethod.Get, $"{Path}/{id}"));
 
+    /// <summary>Lists with a raw query string, for example <c>status=Open&amp;pageSize=5</c> (no leading question mark).</summary>
+    public static Task<HttpResponseMessage> ListAsync(HttpClient client, string? apiKey, string query = "") =>
+        Send(client, apiKey, new HttpRequestMessage(HttpMethod.Get, query.Length == 0 ? Path : $"{Path}?{query}"));
+
     private static Task<HttpResponseMessage> Send(HttpClient client, string? apiKey, HttpRequestMessage request)
     {
         if (apiKey is not null)

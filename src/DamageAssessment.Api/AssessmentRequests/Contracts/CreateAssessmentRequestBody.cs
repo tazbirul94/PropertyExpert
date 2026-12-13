@@ -1,6 +1,6 @@
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Api.AssessmentRequests;
+namespace DamageAssessment.Api.AssessmentRequests.Contracts;
 
 /// <summary>
 /// Documentation only (Plan decision 13a): request bodies are parsed by hand into an all-errors collector, so the

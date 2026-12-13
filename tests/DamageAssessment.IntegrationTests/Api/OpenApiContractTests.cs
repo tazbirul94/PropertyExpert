@@ -1,6 +1,7 @@
-using System.Net;
 using System.Net.Http.Json;
+using System.Net;
 using System.Text.Json;
+using DamageAssessment.Api.AssessmentRequests.Contracts;
 
 namespace DamageAssessment.IntegrationTests;
 
@@ -134,6 +135,29 @@ public sealed class OpenApiContractTests : IDisposable
         Assert.That(id.GetProperty("schema").GetProperty("format").GetString(), Is.EqualTo("uuid"));
         Assert.That(HasResponses(operation, "200", "401", "404"), Is.True);
         Assert.That(HasHeader(operation, "200", "ETag"), Is.True);
+    }
+
+    [Test, Property("Rule", "FR-16"), Property("Rule", "BL-81"), Property("Rule", "BL-82"), Property("Rule", "BL-83")]
+    public void ListOperation_DocumentsTheQueryParameters_TheResponseShape_AndTheErrors()
+    {
+        var operation = Operation("/api/assessment-requests", "get");
+
+        var parameters = operation.GetProperty("parameters").EnumerateArray().ToList();
+        Assert.That(
+            parameters.Select(p => p.GetProperty("name").GetString()),
+            Is.EquivalentTo(new[] { "status", "route", "countryCode", "createdFrom", "createdTo", "pageSize", "cursor" }));
+        Assert.That(parameters.Select(p => p.GetProperty("in").GetString()), Is.All.EqualTo("query"));
+        Assert.That(parameters.Where(p => p.TryGetProperty("required", out var required) && required.GetBoolean()), Is.Empty, "all optional");
+        Assert.That(HasResponses(operation, "200", "400", "401"), Is.True);
+        Assert.That(
+            operation.GetProperty("responses").GetProperty("400").GetProperty("content").TryGetProperty("application/problem+json", out _),
+            Is.True);
+
+        var ok = operation.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("schema");
+        Assert.That(ok.GetProperty("$ref").GetString(), Does.EndWith("/AssessmentRequestListResponse"));
+        var list = Schema("AssessmentRequestListResponse").GetProperty("properties");
+        Assert.That(list.GetProperty("items").GetProperty("items").GetProperty("$ref").GetString(), Does.EndWith("/AssessmentRequestResponse"));
+        Assert.That(list.TryGetProperty("nextCursor", out _), Is.True);
     }
 
     [TestCase("/api/assessment-requests/{id}/documents", "AddDocumentsBody")]

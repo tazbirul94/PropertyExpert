@@ -1,6 +1,6 @@
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Validation;
 
 /// <summary>
 /// The intake body after syntax checks. Fields that failed are null; <see cref="ToIntakeData"/> is only valid when no error

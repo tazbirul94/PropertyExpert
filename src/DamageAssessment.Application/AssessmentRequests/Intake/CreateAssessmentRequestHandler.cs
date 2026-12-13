@@ -1,8 +1,9 @@
+using DamageAssessment.Application.AssessmentRequests.Validation;
 using DamageAssessment.Application.Common;
 using DamageAssessment.Application.Corporations;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Intake;
 
 /// <summary>
 /// Intake use case. Order of checks (BL-86, section 10.1): validation first (400), then the idempotency answer

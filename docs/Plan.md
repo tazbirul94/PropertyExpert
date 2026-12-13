@@ -41,15 +41,17 @@ Domain/AssessmentRequests/   AssessmentRequest (aggregate), enums (Status, Route
                              RoutingPolicy (pure), Lifecycle rules, HistoryEntry, MissingDocuments
 Domain/Corporations/         RoutingConfiguration (value object: thresholds + expert types for one corp+country)
 Domain/Notifications/        OutboxEvent (type, status, attempts, next attempt), delivery state rules
-Application/AssessmentRequests/  CreateAssessmentRequest, AddDocuments, Transition, GetAssessmentRequest,
-                                 ListAssessmentRequests, GetHistory (one small handler class each, plain classes, no MediatR)
-                                 + request parsing/validation + IAssessmentRequestRepository port
+Application/AssessmentRequests/  one small handler class per use case, plain classes, no MediatR, grouped by responsibility
+                                 (decision 25 of the log): Intake/ (CreateAssessmentRequest), Lifecycle/ (AddDocuments,
+                                 Transition, change guard), Queries/ (GetAssessmentRequest, ListAssessmentRequests,
+                                 GetHistory), Validation/ (hand parsers and their parsed results); the root keeps the shared
+                                 IAssessmentRequestRepository port, errors and ETag
 Application/Corporations/    ICorporationDirectory (resolve by key, read routing config) port
 Application/Notifications/   IWebhookSender port, delivery orchestration (OutboxDispatcher)
 Application/Common/          Result<T>/AppError (code, kind, message, field errors), ETag helpers
 Infrastructure/Persistence/  AppDbContext, entity configurations per feature, Migrations/, seed data, repositories
 Infrastructure/Notifications/ OutboxWorker (BackgroundService), HttpWebhookSender
-Api/AssessmentRequests/      AssessmentRequestsController (+ response DTOs)
+Api/AssessmentRequests/      AssessmentRequestsController; Contracts/ (request-body documentation records + response records)
 Api/Common/                  ApiKey auth handler, correlation-id middleware, ProblemDetails mapping, health, OpenAPI
 ```
 

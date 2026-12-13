@@ -1,6 +1,6 @@
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Api.AssessmentRequests;
+namespace DamageAssessment.Api.AssessmentRequests.Contracts;
 
 /// <summary>One audit entry on the wire (BL-75, BL-79). <c>Version</c> orders the entries; the time is informational.</summary>
 public sealed record HistoryEntryResponse(

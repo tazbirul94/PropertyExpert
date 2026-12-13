@@ -5,7 +5,7 @@ using DamageAssessment.Application.Common;
 using DamageAssessment.Application.Corporations;
 using DamageAssessment.Domain.AssessmentRequests;
 
-namespace DamageAssessment.Application.AssessmentRequests;
+namespace DamageAssessment.Application.AssessmentRequests.Validation;
 
 /// <summary>
 /// Reads the intake body field by field and collects every problem instead of stopping at the first (BL-20..BL-27).
