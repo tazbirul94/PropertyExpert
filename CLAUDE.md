@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phase 0 committed (`8bd3007`). Phase 1 (Domain + unit tests) implemented and verified, awaiting commit approval.** Domain has routing, lifecycle, documents, history and versioning with 54 new unit tests (58 in total) citing BL rules. Next: Phase 2 (persistence + Testcontainers; Docker must be running) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phases 0 and 1 committed. Phase 2 (persistence + Testcontainers) implemented and verified, awaiting commit approval.** EF Core/PostgreSQL schema, `InitialCreate` migration with seed and history trigger, startup migration, real-PostgreSQL integration tests (86 tests in total). Next: Phase 3 (API foundation + compose) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -85,6 +85,8 @@ Per-turn routine: `scripts/turn-time.sh start` -> append the prompt to `docs/ai/
 - No business logic in controllers/endpoints. No hard-coded thresholds, countries or corporation data in code.
 - Concurrency guarantees come from the database (unique constraints, row version/ETag, `SKIP LOCKED`-style claiming for the outbox), not from in-process locks.
 - Never log API keys or secrets. Every log line carries the correlation id.
+- **One top-level type per file, file named after the type** (generated code, EF `Migrations/` and `Program.cs` exempt), in `src/` and `tests/`; keep the feature-based folder structure. Enforced by `scripts/check-architecture.sh` and `arch-reviewer`; details in `.claude/rules/architecture.md`.
+- **Aggregates protect their invariants:** private collections exposed only as read-only wrappers, private setters, copy-in, intention-revealing methods with guard clauses; each exposed collection has a mutation test. Rule text: `.claude/rules/architecture.md`.
 - Small, focused commits with meaningful messages ("commit as you work; we read the history").
 - Code and comments in English; comments explain why, not what.
 
@@ -106,13 +108,13 @@ scripts/                   # check-architecture.sh, bl-coverage.sh, turn-time.sh
 Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
 docs/                      # Plan.md, business-logic.md, requirements.md, development-log.md, ai/prompts.md
 src/
-  DamageAssessment.Domain/           # no references. AssessmentRequests/ (AssessmentRequest aggregate, IntakeData, ChangeResult, HistoryEntry, RoutingPolicy, Vocabulary enums), Corporations/ (RoutingConfiguration); Notifications/ arrives in Phase 7
+  DamageAssessment.Domain/           # no references. AssessmentRequests/ (one file per type: AssessmentRequest aggregate, IntakeData, ChangeResult, HistoryEntry, RoutingPolicy, RoutingDecision and the enums DamageType, DocumentType, ReviewRoute, AssessmentStatus, TransitionAction, MissingDocument, RoutingReason, AuditTrigger), Corporations/ (RoutingConfiguration); Notifications/ arrives in Phase 7
   DamageAssessment.Application/      # -> Domain; AddApplication() in DependencyInjection.cs
-  DamageAssessment.Infrastructure/   # -> Application, Domain; AddInfrastructure() in DependencyInjection.cs
-  DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (AddControllers, MapControllers), partial Program for tests
+  DamageAssessment.Infrastructure/   # -> Application, Domain; AddInfrastructure(connectionString). AssessmentRequests/ (EF mapping of the aggregate + owned history), Corporations/ (one file per config entity and per EF mapping), Persistence/ (AppDbContext, DatabaseMigration, Migrations/InitialCreate with trigger + seed)
+  DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (connection string `ConnectionStrings:DamageAssessment`, TimeProvider, migrate at startup, controllers), partial Program for tests
 tests/
   DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs, AssessmentRequests/ (routing, creation, lifecycle, document tests)
-  DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; ApiHostSmokeTests.cs (Testcontainers arrives in Phase 2)
+  DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; Infrastructure/ (PostgresFixture = one postgres:17-alpine container per run, TestApiFactory with FakeTimeProvider, SeededCorporations), Persistence/ (seed, request persistence, migration race tests), ApiHostSmokeTests
 # Not yet created: docker-compose.yml, Dockerfile, .env.example, README.md (Phases 3 and 8)
 ```
 
@@ -120,10 +122,13 @@ tests/
 
 ```
 dotnet build DamageAssessment.slnx                 # warnings are errors
-dotnet test DamageAssessment.slnx                  # unit + integration (Docker needed from Phase 2)
-scripts/check-architecture.sh                      # layer/package/clock/money/port rules
+dotnet test DamageAssessment.slnx                  # unit + integration (Docker must be running: Testcontainers starts postgres:17-alpine)
+dotnet ef migrations add <Name> -p src/DamageAssessment.Infrastructure -s src/DamageAssessment.Infrastructure -o Persistence/Migrations   # new migration (global dotnet-ef 10.x)
+scripts/check-architecture.sh                      # layer/package/clock/money/port/one-type-per-file rules
 scripts/bl-coverage.sh                             # business rules not yet cited by a test
 scripts/turn-time.sh start | end                   # measured time for the development log
 ```
 
 `docker compose up` arrives with Phase 3.
+
+Development seed (migration `InitialCreate`): corporations A (`a0000000-0000-0000-0000-00000000000a`, key `dev-key-corporation-a`) and B (`b0000000-0000-0000-0000-00000000000b`, key `dev-key-corporation-b`); only SHA-256 hashes are stored. Webhook URLs `http://webhook-receiver:8080/hooks/corporation-a|b` (compose echo receiver, Phase 3).

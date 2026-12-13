@@ -48,4 +48,12 @@ grep -rEn --include='*.cs' 'Microsoft\.EntityFrameworkCore|Npgsql' src/DamageAss
 grep -rEn --include='*.cs' 'Thread\.Sleep|Task\.Delay\(' tests 2>/dev/null | sed 's/^/WARNING (check justified): sleep in tests: /' | grep .
 grep -rEn --include='*.cs' 'BeginTransaction' src 2>/dev/null | grep -i migrat | sed 's/^/VIOLATION: migrations must not run in an explicit transaction: /' | grep . && fail=1
 grep -rEn 'ports:|- "[0-9]+:[0-9]+"' docker-compose.yml 2>/dev/null | grep -E '"[0-9]+:[0-9]+"' | sed 's/^/VIOLATION: fixed host port in compose (use env-configurable range): /' | grep . && fail=1
+# One top-level type per file, file named after the type (generated code, EF migrations and Program.cs excluded).
+type_re='^(public|internal)[[:space:]]+((sealed|static|abstract|partial|readonly)[[:space:]]+)*(class|record|struct|enum|interface)[[:space:]]+(struct[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*'
+while IFS= read -r f; do
+  names=$(grep -E "$type_re" "$f" | sed -E 's/^(public|internal)[[:space:]]+((sealed|static|abstract|partial|readonly)[[:space:]]+)*(class|record|struct|enum|interface)[[:space:]]+(struct[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*).*/\6/')
+  count=$(printf '%s\n' "$names" | grep -c . || true)
+  if [ "$count" -gt 1 ]; then bad "$f declares $count top-level types ($(echo $names)); one type per file"
+  elif [ "$count" -eq 1 ] && [ "$(basename "$f" .cs)" != "$names" ]; then bad "$f declares '$names'; the file must be named after the type"; fi
+done < <(find src tests -name '*.cs' -not -path '*/obj/*' -not -path '*/bin/*' -not -path '*/Migrations/*' -not -name Program.cs 2>/dev/null)
 [ $fail -eq 0 ] && echo "architecture check: OK" || { echo "architecture check: FAILED"; exit 1; }

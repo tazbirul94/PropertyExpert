@@ -114,3 +114,36 @@ Implement the domain model and business logic according to our approved plan and
 Also run /verify-phase 1 after implementation, fix any findings and update the documentation and development log.
 Do not commit or start Phase 2 without my approval.
 ```
+
+---
+
+## Prompt 13: 2026-12-13 13:25:33
+
+```text
+/implement-phase 2
+Now let's start with Phase 2 based on our approved plan. Implement the persistence layer using EF Core and PostgreSQL, including migrations, tenant seed data and Testcontainers setup. Make sure the tenant-specific unique constraints, optimistic concurrency, original intake data and concurrent migrations work properly. Test these with a real PostgreSQL database. Once the implementation is done, run /verify-phase 2, fix any issues and update the relevant documentation and development log.
+Do not commit anything or move to Phase 3 without my approval.
+```
+
+---
+
+## Prompt 14: 2026-12-13 13:36:59
+
+```text
+I noticed that multiple classes and entities are defined in the same file. Follow the single type per file convention along with SOLID, separation of concerns and clean code principles. Review the entire solution and move each top level type into its own file, excluding generated code and EF Core migrations. Keep the existing feature based structure without changing any business logic.
+Update CLAUDE.md, coding rules and the architecture reviewer to follow this convention in upcoming phases.Run the build, tests and verification, and update the development log. Do not commit without my approval.
+```
+
+(IDE selection attached to this prompt: lines 1-43 of src/DamageAssessment.Infrastructure/Corporations/CorporationEntities.cs.)
+
+---
+
+## Prompt 15: 2026-12-13 13:48:38
+
+```text
+I noticed some encapsulation issues in the assessment request aggregate. Make sure the original documents, current documents and audit history cannot be modified externally and the aggregate protects its business invariants. Keep our existing rich domain model, aggregate root, factory method, routing policy and switch expression for lifecycle transitions. Use guard clauses, early returns and meaningful private methods where necessary. Keep HTTP specific concerns outside the domain and avoid unnecessary design patterns and abstractions. Follow SOLID, encapsulation, separation of concerns, KISS, DRY, YAGNI and clean code principles throughout the implementation.
+Update CLAUDE.md, coding rules, implement-phase and verify-phase skills and the architecture reviewer to prevent these issues in upcoming phases. Make sure they follow the same coding standards without duplicating instructions. Add tests to verify that the aggregate collections cannot be modified externally. Document the encapsulation issue and why our verification missed it as an AI mistake in the development log.
+Run the build, tests and verification without changing any existing business behaviour. Do not commit or move to Phase 3 without my approval.
+```
+
+(IDE selection attached to this prompt: lines 1-137 of docs/ai/prompts.md.)

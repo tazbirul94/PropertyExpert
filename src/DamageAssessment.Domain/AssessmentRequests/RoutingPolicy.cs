@@ -2,8 +2,6 @@ using DamageAssessment.Domain.Corporations;
 
 namespace DamageAssessment.Domain.AssessmentRequests;
 
-public sealed record RoutingDecision(ReviewRoute Route, RoutingReason Reason);
-
 /// <summary>Pure routing rules, applied in order, first match wins (BL-30).</summary>
 public static class RoutingPolicy
 {

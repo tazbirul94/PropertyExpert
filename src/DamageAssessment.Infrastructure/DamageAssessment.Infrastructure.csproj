@@ -1,4 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Lets `dotnet ef` use this library as its own startup project (docs/Plan.md decision 11). -->
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DamageAssessment.Application\DamageAssessment.Application.csproj" />
     <ProjectReference Include="..\DamageAssessment.Domain\DamageAssessment.Domain.csproj" />
