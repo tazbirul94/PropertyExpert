@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phases 0 and 1 committed. Phase 2 (persistence + Testcontainers) implemented and verified, awaiting commit approval.** EF Core/PostgreSQL schema, `InitialCreate` migration with seed and history trigger, startup migration, real-PostgreSQL integration tests (86 tests in total). Next: Phase 3 (API foundation + compose) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phases 0 and 1 committed. Phase 2 (persistence) and Phase 3 (API foundation + compose) implemented and verified, awaiting commit approval** (115 tests; NFR-04/NFR-17 verified manually, see the development log "Manual verification"). Phase 3: API-key authentication and tenant resolution, correlation-id middleware, problem details with stable `code`, JSON logs, `/health`, OpenAPI document (security scheme and body schemas; operation-level parts arrive with the endpoints), Dockerfile, `docker-compose.yml`, `.env.example`. Next: Phase 4 (intake) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -111,11 +111,12 @@ src/
   DamageAssessment.Domain/           # no references. AssessmentRequests/ (one file per type: AssessmentRequest aggregate, IntakeData, ChangeResult, HistoryEntry, RoutingPolicy, RoutingDecision and the enums DamageType, DocumentType, ReviewRoute, AssessmentStatus, TransitionAction, MissingDocument, RoutingReason, AuditTrigger), Corporations/ (RoutingConfiguration); Notifications/ arrives in Phase 7
   DamageAssessment.Application/      # -> Domain; AddApplication() in DependencyInjection.cs
   DamageAssessment.Infrastructure/   # -> Application, Domain; AddInfrastructure(connectionString). AssessmentRequests/ (EF mapping of the aggregate + owned history), Corporations/ (one file per config entity and per EF mapping), Persistence/ (AppDbContext, DatabaseMigration, Migrations/InitialCreate with trigger + seed)
-  DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (connection string `ConnectionStrings:DamageAssessment`, TimeProvider, migrate at startup, controllers), partial Program for tests
+  DamageAssessment.Api/              # -> Application, Infrastructure; Program.cs (wiring, pipeline order: correlation id, exception handler, status pages, authentication, authorization), Common/ (ApiKeyAuthenticationHandler, CorrelationIdMiddleware, ProblemDetailsCustomization, DatabaseHealthCheck, ApiDocumentTransformer, ApiProblemDetails, one type per file), AssessmentRequests/ (documentation-only body records for OpenAPI); Application gained Common/ErrorCodes, Common/IDatabaseProbe, Corporations/ICorporationDirectory (Infrastructure: CorporationDirectory, DatabaseProbe)
 tests/
   DamageAssessment.UnitTests/        # -> Domain, Application; Architecture/DependencyRulesTests.cs, AssessmentRequests/ (routing, creation, lifecycle, document tests)
-  DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; Infrastructure/ (PostgresFixture = one postgres:17-alpine container per run, TestApiFactory with FakeTimeProvider, SeededCorporations), Persistence/ (seed, request persistence, migration race tests), ApiHostSmokeTests
-# Not yet created: docker-compose.yml, Dockerfile, .env.example, README.md (Phases 3 and 8)
+  DamageAssessment.IntegrationTests/ # -> Api, Infrastructure; Infrastructure/ (PostgresFixture = one postgres:17-alpine container per run, TestApiFactory with FakeTimeProvider, SeededCorporations), Persistence/ (seed, request persistence, migration race tests), Api/ (API key, correlation id, problem details, health, OpenAPI contract tests), ProbeController (test-only /api/test endpoints), CapturingLoggerProvider, ApiHostSmokeTests
+Dockerfile  docker-compose.yml  .env.example  .dockerignore   # Phase 3
+# Not yet created: README.md (Phase 8)
 ```
 
 ## Commands
@@ -129,6 +130,8 @@ scripts/bl-coverage.sh                             # business rules not yet cite
 scripts/turn-time.sh start | end                   # measured time for the development log
 ```
 
-`docker compose up` arrives with Phase 3.
+docker compose up -d --build                      # API + PostgreSQL + webhook echo receiver; host ports env-configurable (.env.example)
+docker compose port api 8080                       # the host port Docker chose for the API
+docker compose down -v                             # stop and delete the database volume
 
 Development seed (migration `InitialCreate`): corporations A (`a0000000-0000-0000-0000-00000000000a`, key `dev-key-corporation-a`) and B (`b0000000-0000-0000-0000-00000000000b`, key `dev-key-corporation-b`); only SHA-256 hashes are stored. Webhook URLs `http://webhook-receiver:8080/hooks/corporation-a|b` (compose echo receiver, Phase 3).

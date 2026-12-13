@@ -11,6 +11,7 @@ Single place where a phase is verified. Do not duplicate these checks elsewhere.
 2. Mechanical checks (run, show results; skip those that need a solution that does not exist yet, saying so):
    - `dotnet build` (warnings are errors) and `dotnet test` (Docker must be running from Phase 2; if not, FAIL with that reason).
    - `scripts/check-architecture.sh` and `scripts/bl-coverage.sh`.
+   - **Manual verification** is accepted only for a rule the user explicitly approved for it (list: `docs/development-log.md`, section "Manual verification"), and only if the commands and their actual results are recorded there. Run it again when the code it covers changes. Otherwise a rule without an automated test stays a gap.
 3. Launch the two agents in parallel in one message, each with the phase number: `bl-verifier` (business logic and traceability) and `arch-reviewer` (architecture and simplicity). Pass them nothing else; they read the docs themselves.
 4. Documentation check: `docs/development-log.md` has the progress row, decisions, scope cuts and time row for this phase; `CLAUDE.md` status, layout and commands match reality; the invoking prompt is in `docs/ai/prompts.md`.
 5. Report: one table (check, result), then BLOCKERS first. Any aggregate exposing a mutable collection, or lacking its mutation test (`.claude/rules/architecture.md`, encapsulation), is a blocker. Verdict PASS only if there are no blockers, build and tests are green and every phase rule has code and a test. Do not fix findings inside this skill; list them. Do not commit.

@@ -91,7 +91,7 @@ Each item is an integration test against the real database unless marked (U) for
 
 | T-13 | History cannot be updated or deleted (trigger) and is ordered by `version` even with equal timestamps | P2, P5 |
 | T-14 | Eight concurrent `MigrateAsync` calls on an empty database succeed; one history row per migration; seed rows exactly once | P2 |
-| T-15 | OpenAPI contract: request-body schemas, required fields, enums, `If-Match`, `ETag`, error responses, security scheme, anonymous `/health` | P3 |
+| T-15 | (Phase 3: security scheme, body schemas, problem shape; Phases 4-6: per-operation parts) OpenAPI contract: request-body schemas, required fields, enums, `If-Match`, `ETag`, error responses, security scheme, anonymous `/health` | P3 |
 | T-16 | Outbox: failed attempts counted, lease expiry re-claims without consuming an attempt, stale lease result rejected, slow corporation does not delay another | P7 |
 | T-17 | Amount edge cases: `4200.5`, `4200.50`, `4200.500` equal; `4200.505` fails; below 0.01 and above the maximum fail; body over 64 KiB is `413` | P4 |
 

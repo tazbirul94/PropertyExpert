@@ -147,3 +147,23 @@ Run the build, tests and verification without changing any existing business beh
 ```
 
 (IDE selection attached to this prompt: lines 1-137 of docs/ai/prompts.md.)
+
+---
+
+## Prompt 16: 2026-12-13 13:55:37
+
+```text
+/implement-phase 3
+Now let's start with the API foundation based on our approved plan. Implement API key authentication, tenant resolution, problem details, correlation IDs, structured logging, health checks and OpenAPI. Set up Docker Compose with the API, PostgreSQL, automatic migrations and seed data. Make sure authentication and validation follow our defined request processing order.
+Follow our updated coding rules and development workflow throughout the implementation. Verify everything with integration tests and make sure the application starts with docker compose up.
+Run /verify-phase 3, fix any findings and update the relevant documentation and development log.
+```
+
+---
+
+## Prompt 17: 2026-12-13 14:06:41
+
+```text
+I approve internal_error for unexpected server errors and error as a fallback for unmapped framework errors. Keep specific error codes for known cases. For NFR-04, the manual Docker Compose verification is sufficient. Document the actual commands and results and update the verification workflow to accept manual verification where necessary. No additional automated test is needed for this. Keep the existing authentication behaviour and complete the remaining OpenAPI contracts in the relevant phases. Also configure the MVC enum converter before implementing the intake endpoint.
+Update the relevant documentation and development log and run /verify-phase 3 again. Do not commit anything or move to Phase 4 without my approval.
+```

@@ -13,9 +13,16 @@ public sealed class TestApiFactory : WebApplicationFactory<Program>
 
     public FakeTimeProvider Clock { get; } = new(StartTime);
 
+    public CapturingLoggerProvider Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:DamageAssessment", PostgresFixture.ConnectionString);
-        builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock)));
+        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+        builder.ConfigureServices(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
+            services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
+        });
     }
 }
