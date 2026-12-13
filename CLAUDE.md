@@ -2,11 +2,11 @@
 
 Multi-tenant ASP.NET Core service that accepts damage-assessment requests from insurers (corporations), validates them, routes each one, tracks its lifecycle, and never creates the same order twice, even under concurrent load and multiple API instances.
 
-Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo root; kept locally and **excluded from Git** via `.gitignore`, so never `git add -f` it). It is a take-home task followed by a live technical interview, so every line must be explainable and changeable by the author. If this file and the PDF disagree, the PDF wins; flag it.
+Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo root; kept locally and **excluded from Git** via `.gitignore`, so never `git add -f` it). Its content is organised in `docs/business-logic.md` and `docs/requirements.md`. It is a take-home task followed by a live technical interview, so every line must be explainable and changeable by the author. If this file and the PDF disagree, the PDF wins; flag it.
 
 ## Status
 
-**Pre-implementation.** Only Claude Code config and docs exist. No .NET solution yet. Update this section as the structure changes.
+**Plan, requirements and business rules approved (amendments of 2026-12-13 included); implementation not started.** Only config and docs exist (`docs/Plan.md` is the plan). No .NET solution yet; wait for the user's go-ahead for Phase 0. Update this section as phases complete.
 
 ## Working rules for Claude
 
@@ -16,7 +16,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 - Git is initialized (branch `main`). **Never commit or push without the user's explicit approval.** After each step: summarize the changes, show `git status`/diff summary, and suggest a meaningful commit message (imperative, scoped, explains why); wait for approval. After an approved commit, add it (hash, message, date) to the Git history table in `docs/development-log.md`.
 - Work step by step: one small step at a time, verify it (build/test/run, or re-read the file for docs), and report the result before moving on.
 - **Ask for approval before any major architectural decision or breaking change** (DB engine, ORM, project structure, public API shape, schema changes that alter existing migrations, dependency swaps). Present options with a recommendation and wait.
-- **Time limit: 8 hours total** across all sessions (planning, implementation, testing, documentation). Track **measured** time, never estimates and never file timestamps: run `date` as the first command of every working turn and again as the last, then add a row (start, end, category, minutes) to the "Time tracking" table in `docs/development-log.md` and update the running total. Idle gaps between turns are not counted. Any time that was not measured must be labelled as such, never silently included. Tell the user when total reaches 7h (approaching limit), and **stop work at 8h**, summarizing what is done and what is cut.
+- **Time limit: 8 hours total** across all sessions (planning, implementation, testing, documentation). Track **measured** time, never estimates and never file timestamps: run `date` as the first command of every working turn and again as the last, then add a row (start, end, category, minutes) to the "Time tracking" table in `docs/development-log.md` and update the running total. Idle gaps between turns are not counted. Minutes for a turn = last `date` minus first `date` of that turn, rounded up to whole minutes, minimum 1; the End column is the last `date` output, never a guess. Keep the log tables chronological. Any time that was not measured must be labelled as such, never silently included. Tell the user when total reaches 7h (approaching limit), and **stop work at 8h**, summarizing what is done and what is cut.
 - Do not initialize the .NET solution or start implementation until the user says so.
 - Keep `docs/development-log.md` updated throughout the project: every step, decision, scope cut, AI mistake, time entry and approved commit goes in as it happens, not at the end.
 - Keep this file current: whenever a decision is approved or the project structure changes, update CLAUDE.md in the same change.
@@ -26,7 +26,11 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Tech stack and constraints
 
-- C#, ASP.NET Core, .NET 8 or later (pin the SDK in `global.json` once chosen; name SDK and Docker in README).
+- **.NET 10 / C# 14**, ASP.NET Core Web API with controllers, EF Core + Npgsql, **PostgreSQL**, NUnit, Testcontainers, Docker Compose, built-in OpenAPI, built-in structured (JSON) logging. Pin the SDK in `global.json`; name SDK and Docker versions in the README.
+- **Architecture:** Clean Architecture, feature-organized (`AssessmentRequests`, `Corporations`, `Notifications`). Projects: `src/DamageAssessment.{Domain,Application,Infrastructure,Api}`, `tests/DamageAssessment.{UnitTests,IntegrationTests}`. Dependencies: Domain -> nothing; Application -> Domain; Infrastructure -> Application, Domain; Api -> Application, Infrastructure (composition root only); tests as in `docs/Plan.md`.
+- **Simplicity:** SOLID, KISS, DRY, YAGNI. No MediatR, AutoMapper, FluentValidation, Serilog, generic repository/UoW, mocking library or FluentAssertions. Adding any other package needs approval and a stated reason.
+- Docker: never rely on fixed host ports (configurable API range and DB host port, Testcontainers on random ports). Migrations never run inside an explicit transaction. Outbox: only failed deliveries count as attempts; results are written under the lease token. History is ordered by request version.
+- The approved implementation plan (structure, 13 design decisions, phases 0-8, testing strategy) is in **`docs/Plan.md`**. Follow it; changes to it need approval and must be logged.
 - Real relational DB: SQL Server preferred, PostgreSQL acceptable. **No in-memory storage**, including in tests.
 - Schema through **versioned migrations**, never by hand. Document how migrations run and what happens when several API instances start at once (e.g. advisory lock or dedicated migrator step).
 - `docker compose up` must start API + database + seed data with no further manual steps. Seed includes a webhook URL per corporation (can point at a fake receiver in compose).
@@ -35,67 +39,21 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 - No frontend.
 - Any libraries are fine, but each notable one needs a stated reason (record in the log).
 
-## Domain rules (summary; the PDF is authoritative)
+## Documentation map (read these, do not duplicate them here)
 
-**Tenancy/auth**
-- `X-Api-Key` header resolves the corporation. Missing/unknown key: `401`.
-- Never expose another corporation's data: cross-tenant reads/changes are `404`, never `403`.
-- `externalOrderId` is unique per corporation, not globally.
-- Seed at least corporations A and B, each with its own key, both configured for DE, AU, US. Keys in seed/config are fine; README explains production storage and rotation.
+| Document | Holds |
+|---|---|
+| `Technical Task Damage Assessment Intake Service.pdf` | Original assignment (local, git-ignored). Source of truth; if any doc disagrees, the PDF wins: flag it. |
+| [docs/business-logic.md](docs/business-logic.md) | All business rules with ids `BL-xx`, tagged [PDF] / [DEFINED] / [ASSUMED]: tenancy, validation, routing, idempotency, lifecycle, ETag, audit, reading, webhooks, errors, order of checks. |
+| [docs/requirements.md](docs/requirements.md) | Functional (`FR-`), non-functional (`NFR-`), process (`PR-`) requirements, required tests (`T-`), cross-check findings and open points. |
+| [docs/Plan.md](docs/Plan.md) | Approved architecture, design decisions, phases 0-8, testing strategy. |
+| [docs/development-log.md](docs/development-log.md) | Progress, approved decisions, measured time, scope cuts, AI mistakes, commits. |
+| [docs/ai/prompts.md](docs/ai/prompts.md) | Verbatim user prompts. |
 
-**Intake** `POST /api/assessment-requests`
-- Fields: `externalOrderId` (trimmed, 1-64), `countryCode` (configured for corp; exact upper case), `currency` (that country's currency, exact upper case: DE/EUR, AU/AUD, US/USD), `estimatedDamageAmount` (> 0, max 2 decimals), `damageType` (Water, Fire, Storm, Glass, Other; case-sensitive), `incidentDate` (`yyyy-MM-dd`, not in future UTC, not more than 3 years back; exactly 3 years ago is valid), `isEmergency` (optional, default false), `documents` (optional, max 20, each Invoice/CostEstimate/DamagePhoto/Other, case-sensitive, duplicates allowed).
-- Return **all** failing fields in one `400`. Malformed JSON and wrong types use the same error format. Unknown fields ignored; `null` counts as missing.
-
-**Routing** (first match wins)
-1. `isEmergency` -> ExpertReview
-2. amount >= threshold for corporation+country -> ExpertReview
-3. damageType in corporation's always-expert list -> ExpertReview
-4. DamagePhoto AND (Invoice or CostEstimate) -> AutomaticReview
-5. else ManualReview, with `missingDocuments` (`DamagePhoto` first, then `InvoiceOrCostEstimate`); empty for other routes.
-- Result carries `routingReason` (values defined by us, documented in README).
-- Default thresholds: DE 10000, AU 12000, US 15000; corporation may override per country. Seed: A no override, always-expert `Fire`; B DE threshold 5000, always-expert `Fire`, `Storm`.
-- Thresholds, overrides, countries/currencies, always-expert lists, corporations live in the **database**; changing them needs no code change or redeploy and affects new requests only.
-
-**Idempotency/concurrency**
-- Same `externalOrderId` + same corporation: equivalent data -> `200` with the original (same `id`, `createdAtUtc`, current ETag); different data -> `409`.
-- Equivalence after normalisation: trimmed case-sensitive id; documents compared as a set (order/duplicates ignored); amounts numerically equal. Compare against the **originally submitted** data, not current state.
-- Validation runs before the idempotency answer (a now-invalid resubmission gets `400`).
-- N identical parallel requests: exactly one `201`, rest `200`, one row, also across multiple API instances (enforce in the DB, e.g. unique constraint; an in-process lock is not enough).
-
-**Lifecycle**
-- Start: `AwaitingDocuments` if route is ManualReview, else `Open`.
-- AwaitingDocuments + docs, still missing -> AwaitingDocuments. AwaitingDocuments + docs, nothing missing -> Open and route becomes AutomaticReview (rules 1-3 are not re-evaluated; new `routingReason`).
-- Open --Start--> InReview --Complete--> Completed. AwaitingDocuments/Open/InReview --Cancel--> Cancelled. Anything else: `409`.
-- `POST /api/assessment-requests/{id}/documents` `{ "documents": [...] }`: same entry rules, max 20 total counting duplicates; in Open/InReview stored without changing route; in Completed/Cancelled `409`.
-- `POST /api/assessment-requests/{id}/transitions` `{ "action": "Start|Complete|Cancel" }`; other action value `400`.
-- Both return `200` with the updated request and new ETag.
-
-**Optimistic concurrency**: changing calls need `If-Match` (ETag). Missing -> `428`, stale -> `412`. Two callers on the same version must never both succeed.
-
-**Audit history**: every change appends an entry (time, trigger, status before/after, route before/after); creation is the first entry. `GET .../{id}/history` returns oldest first. Append-only. Trigger names defined by us.
-
-**Reading**
-- `GET /api/assessment-requests/{id}`: current status, route, documents, ETag.
-- `GET /api/assessment-requests`: caller's requests, newest first, cursor-paginated; no skips or duplicates while new rows arrive (including same-timestamp rows, so use a stable tiebreaker). Filters: `status`, `route`, `countryCode`, `createdFrom` (inclusive), `createdTo` (exclusive), `pageSize` (default 50, max 100, larger = `400`), `cursor` (opaque). Response `{ "items": [], "nextCursor": null|"..." }`. Bad filter/cursor: `400`.
-
-**Notifications (webhooks)**
-- Creation and every status change produces an event (unique id, request id, type, time). Adding documents without status change: no event.
-- Event is stored in the **same DB transaction** as the change (outbox). A background worker POSTs it to the corporation's webhook URL; body carries the event id.
-- At-least-once. Non-2xx, timeout or connection error = failed attempt; retry with increasing delay; after 5 total failed attempts mark failed and keep. No webhook URL -> mark not applicable, no retry.
-- No event lost on process stop between commit and delivery. A slow/unreachable webhook must not delay other corporations.
-- README states whether per-request event ordering is guaranteed and what happens with two worker instances. A small fake receiver (compose or tests) demonstrates it.
-
-**Errors and checks order**
-- All errors are RFC 9457 problem details with a stable machine-readable error code plus message.
-- Statuses: 201 created (with `Location`, `ETag`), 200, 400, 401, 404, 409, 412, 428.
-- Intake order: 401, 400, then idempotency (201/200/409).
-- Existing-request calls: 401, 404 (own corporation only), 428, 412, 400 invalid body, 409 status disallows.
-- Success body: `id`, `externalOrderId`, `status`, `route`, `routingReason`, `missingDocuments`, `documents`, `createdAtUtc`, `updatedAtUtc`.
-
-## Required test coverage (minimum)
-
-Each route incl. one threshold boundary, a corporation override, an always-expert type; ManualReview with each missing-documents combination; multiple failing fields and `incidentDate` limits; repeated identical + conflicting resubmission; parallel identical requests (one 201, one row); tenant isolation (same id for two corps, cross-corp 404); lifecycle (late documents completing, forbidden transition, missing and stale If-Match); parallel transitions on one version (one wins); pagination under inserts; notifications (stored with change, delivered, retried after failure). README explains test levels chosen and what is knowingly untested.
+Rules for using them:
+- Before implementing or changing a behaviour, read the relevant `BL-xx` rules; reference the rule id in tests and commit messages.
+- Business rules change only in `docs/business-logic.md` (and requirements/Plan if affected), after user approval. Never copy rules into this file.
+- `[PDF]` / `[DEFINED]` / `[APPROVED]` tags in the business rules show where a rule comes from; any new assumption must be tagged `[ASSUMED]`, raised with the user and approved before building on it. Open points: `docs/requirements.md` section 6.
 
 ## Development standards
 
@@ -122,6 +80,9 @@ Technical Task Damage Assessment Intake Service.pdf   # local only, git-ignored
 docs/
   ai/prompts.md            # verbatim user prompts
   development-log.md       # progress, decisions, git history, AI mistakes
+  Plan.md                  # approved implementation plan (phases, decisions, tests)
+  business-logic.md        # all business rules (BL-xx)
+  requirements.md          # FR/NFR/PR, required tests, cross-check, open points
 src/                       # (not yet created) API + domain + infrastructure
 tests/                     # (not yet created)
 docker-compose.yml         # (not yet created)

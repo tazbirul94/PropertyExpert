@@ -36,3 +36,33 @@ Do not initialize the .NET solution or start implementation yet.
 ```text
 Keep the initial setup as a single commit with the message chore: initialize project documentation and development workflow. also keep the assignment PDF locally but exclude it from Git. Keep the .gitignore and proceed with the commit. Moreover, track actual working time rather than estimating it from file timestamps. Keep the development log updated throughout the project.
 ```
+
+---
+
+## Prompt 4: 2026-12-13
+
+```text
+now I want to plan the implementation of DamageAssessment based on the documented requirements. I want to use .NET 10, C# 14, ASP.NET Core Web API with Controllers, EF Core, PostgreSQL, NUnit, Testcontainers, Docker Compose, OpenAPI and structured logging.
+Follow Clean Architecture with feature-based organization, having API, Application, Domain and Infrastructure projects under src/ and UnitTests and IntegrationTests under tests/. Prepare the complete project structure, dependency rules, implementation phases and testing strategy. Follow SOLID, KISS, DRY and YAGNI, but keep things simple and avoid unnecessary abstractions and dependencies.
+```
+
+---
+
+
+---
+
+## Prompt 6: 2026-12-13
+
+```text
+Before starting the implementation, extract the complete business logic into docs/business-logic.md and all functional and non-functional requirements into docs/requirements.md. Cross check both documents against the original PDF and docs/Plan.md. Update CLAUDE.md with the documentation references instead of duplicating the business rules. Let me know if you find any missing requirements or inconsistencies. Do not start implementation yet.
+```
+
+---
+
+## Prompt 7: 2026-12-13
+
+```text
+I approve the audit history trigger, error codes, anonymous health and OpenAPI access, and the remaining business logic assumptions. For the outbox, count failed deliveries, not lease acquisitions. Ensure safe lease recovery and tenant-independent delivery. Allow trailing zeros for amounts, document numeric limits and use request versions for audit ordering.
+
+Handle Docker port conflicts, document manually parsed request schemas in OpenAPI and verify PostgreSQL migration locking. Update the relevant documentation, fix the development log and time tracking inconsistencies and commit all pending changes together. Do not start implementation yet.
+```
