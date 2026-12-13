@@ -24,7 +24,7 @@ Tags: **[PDF]** stated in the task, **[USER]** added by the user in this convers
 | FR-14 | Audit history, append-only and enforced by the database, ordered by request version, `GET .../history` oldest first | PDF, APPROVED | BL-75..BL-79a | P2, P5 |
 | FR-15 | `GET /api/assessment-requests/{id}` | PDF | BL-80 | P4 |
 | FR-16 | `GET /api/assessment-requests`: filters, newest first, cursor pagination without skips or duplicates | PDF | BL-81..BL-83 | P6 |
-| FR-17 | Events on create and each status change, stored in the same transaction | PDF | BL-90, BL-91 | P7 |
+| FR-17 | Events on create and each status change, stored in the same transaction | PDF | BL-90, BL-91 | P5 (storage), P7 |
 | FR-18 | Background webhook delivery, at-least-once, retries with growing delay, 5 attempts then Failed, NotApplicable without URL | PDF | BL-92..BL-94 | P7 |
 | FR-19 | No event lost on process stop; safe lease recovery; slow/unreachable webhook does not delay other corporations; only failed deliveries count as attempts | PDF, APPROVED | BL-93a, BL-95, BL-96, BL-100, BL-101 | P7 |
 | FR-20 | Responses: status codes, bodies, headers, problem details with stable error codes, order of checks | PDF | §10, §10.1 (BL-86..BL-88) | P3, P4, P5 |
@@ -85,7 +85,7 @@ Each item is an integration test against the real database unless marked (U) for
 | T-07 | Lifecycle: late documents that complete a request; a forbidden transition; missing `If-Match`; stale `If-Match` | P5 |
 | T-08 | Two parallel transitions on the same version: exactly one succeeds | P5 |
 | T-09 | Pagination: no item skipped or repeated while new requests arrive | P6 |
-| T-10 | Notifications: event stored with its change, delivered, retried after a failed delivery | P7 |
+| T-10 | Notifications: event stored with its change and only with it (P5); delivered, retried after a failed delivery (P7) | P5, P7 |
 | T-11 | Clock injected everywhere; no test reads the system date | P1 onwards |
 | T-12 | Order of checks (401, 400, idempotency; 401, 404, 428, 412, 400, 409) [ours, from PDF "Order of checks"] | P4, P5 |
 

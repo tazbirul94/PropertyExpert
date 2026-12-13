@@ -256,7 +256,7 @@ public sealed class CreateAssessmentRequestTests : IDisposable
     [TestCase("A\\u0007B")]
     [TestCase("A\\ud800B")]
     [TestCase("A\\udc00")]
-    [Property("Rule", "BL-20")]
+    [Property("Rule", "BL-28")]
     public async Task TextThatTheDatabaseCannotStore_IsAFieldError_NeverA500(string escapedValue)
     {
         var raw = IntakeRequests.Valid().ToJsonString().Replace("ORD-2026-001", escapedValue, StringComparison.Ordinal);
@@ -302,7 +302,7 @@ public sealed class CreateAssessmentRequestTests : IDisposable
         Assert.That(await CountRequestsAsync(), Is.EqualTo(2));
     }
 
-    [Test, Property("Rule", "BL-91"), Property("Rule", "BL-75")]
+    [Test, Property("Rule", "BL-75")]
     public async Task Creation_StoresTheRequestAndItsFirstHistoryEntryTogether()
     {
         var (_, created) = await PostAsync(SeededCorporations.ApiKeyA, IntakeRequests.Valid());

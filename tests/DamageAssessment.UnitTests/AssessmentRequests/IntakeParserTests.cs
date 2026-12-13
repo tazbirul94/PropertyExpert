@@ -131,7 +131,7 @@ public class IntakeParserTests
     [TestCase("A\\u0000B")]
     [TestCase("tab\\there")]
     [TestCase("A\\ud800B")]
-    [Property("Rule", "BL-20")]
+    [Property("Rule", "BL-28")]
     public void ExternalOrderId_WithControlCharactersOrBrokenUnicode_IsAFieldError(string escapedValue)
     {
         Assert.That(FieldsWithErrors(Body(("externalOrderId", $"\"{escapedValue}\""))), Is.EqualTo(new[] { "externalOrderId" }));

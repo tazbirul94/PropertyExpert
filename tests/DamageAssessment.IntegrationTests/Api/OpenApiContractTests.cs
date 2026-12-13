@@ -109,6 +109,10 @@ public sealed class OpenApiContractTests : IDisposable
 
         var bodySchema = operation.GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("schema");
         Assert.That(bodySchema.GetProperty("$ref").GetString(), Does.EndWith("/CreateAssessmentRequestBody"));
+        Assert.That(
+            operation.GetProperty("requestBody").GetProperty("content").EnumerateObject().Select(c => c.Name),
+            Is.EqualTo(new[] { "application/json" }),
+            "the body is documented as JSON only even though the server accepts any content type (no [Consumes])");
         Assert.That(operation.GetProperty("requestBody").GetProperty("required").GetBoolean(), Is.True);
         Assert.That(HasResponses(operation, "200", "201", "400", "401", "409", "413"), Is.True);
         Assert.That(HasHeader(operation, "201", "ETag"), Is.True);

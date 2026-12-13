@@ -6,7 +6,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 
 ## Status
 
-**Phases 0 and 1 committed. Phases 2 (persistence), 3 (API foundation + compose) and 4 (intake: `POST /api/assessment-requests`, `GET /{id}`, routing, validation, idempotency) implemented and verified, awaiting commit approval** (268 tests; NFR-04/NFR-17 verified manually, see the development log "Manual verification"). Next: Phase 5 (lifecycle) only when the user says so. Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
+**Phases 0-4 committed (see `git log`).** Next: Phase 5 (lifecycle) only when the user says so. Current snapshot, open decisions and the resume prompt: [docs/handoff.md](docs/handoff.md) (written by `/handoff`). Phase table and budgets: `docs/Plan.md`. Update this section when a phase completes.
 
 ## Working rules for Claude
 
@@ -49,6 +49,7 @@ Source of truth: `Technical Task Damage Assessment Intake Service.pdf` (repo roo
 | [docs/Plan.md](docs/Plan.md) | Approved architecture, design decisions, phases 0-8, testing strategy. |
 | [docs/development-log.md](docs/development-log.md) | Progress, approved decisions, measured time, scope cuts, AI mistakes, commits. |
 | [docs/ai/prompts.md](docs/ai/prompts.md) | Verbatim user prompts. |
+| [docs/handoff.md](docs/handoff.md) | Snapshot for a new session: real git/test state, pending decisions, next steps, resume prompt. Regenerate with `/handoff`; never edit by hand. |
 
 Rules for using them:
 - Before implementing or changing a behaviour, read the relevant `BL-xx` rules; reference the rule id in tests and commit messages.
@@ -63,6 +64,7 @@ Environment check (2026-12-13): the Superpowers and GSD plugins are **not instal
 |---|---|---|
 | Starting a phase (only when the user says so) | `/implement-phase <n>` (`.claude/skills/implement-phase`) | Test-first loop, approval gates, logs, commit proposal. Never starts by itself. |
 | Verifying a phase (called by implement-phase, or on request) | `/verify-phase <n>` (`.claude/skills/verify-phase`) | Build, tests, scripts, then both agents in parallel; PASS/FAIL. The only place verification is defined. |
+| Ending a session, or before a long break | `/handoff` (`.claude/skills/handoff`) | Rewrites `docs/handoff.md` from the real git/test/log state and gives a resume prompt. Never commits. |
 | Does the code match business rules / requirements? | agent `bl-verifier` | Read-only; BL rule -> code -> test table; checks the PDF if doubtful. |
 | Does the code match the architecture and stay simple? | agent `arch-reviewer` | Read-only; layers, packages, Plan decisions, YAGNI/DRY/SOLID. |
 | Concurrency-critical phases 4, 5, 7 | built-in `/code-review` (once, on the diff) | Correctness bugs. Phase 8: built-in `/simplify` once. |

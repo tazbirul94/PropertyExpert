@@ -58,7 +58,7 @@ Endpoint: `POST /api/assessment-requests`.
 - BL-24 [APPROVED] When `countryCode` is invalid, `currency` can only be checked for format and the currency-matches-country check is skipped, so one root cause yields one error.
 - BL-25 [APPROVED] `estimatedDamageAmount`: trailing zeros are accepted (`4200.500`, `4200.50` and `4200.5` are the same value); more than 2 significant decimals (`4200.505`) fails; JSON exponent notation is accepted when the value is exactly representable within the limits; values outside the numeric limits of section 12 fail validation as a field error (never a 500).
 - BL-26 [APPROVED] `incidentDate` must be a JSON string in exactly `yyyy-MM-dd` (no time part, no other formats).
-- BL-28 [ASSUMED, awaiting approval] Text that the database cannot store (control characters in `externalOrderId`, any string with invalid Unicode such as a lone surrogate) is a field error, never a `500`. Found by code review in Phase 4.
+- BL-28 [APPROVED] Text that the database cannot store (control characters in `externalOrderId`, any string with invalid Unicode such as a lone surrogate) is a field error, never a `500`. Found by code review in Phase 4.
 - BL-27 [APPROVED] Each documents entry that is `null`, not a string, or not an allowed value is reported as a field error (`documents[i]`).
 
 ## 4. Routing

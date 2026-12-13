@@ -177,3 +177,26 @@ Update the relevant documentation and development log and run /verify-phase 3 ag
 Now let's start with Phase 4 based on our approved plan. Follow our existing architecture, business logic and coding rules. Make sure validation, routing, tenant isolation, idempotency and concurrent requests work properly. Keep the controller thin, maintain transaction consistency, complete the OpenAPI contracts and test with PostgreSQL.
 Also update the implement-phase skill to automatically run the respective verify-phase skill, fix findings, run the build and tests and update the documentation and development log after each phase. I don't want to repeat these instructions every time. Let me know if there are any blockers and always wait for my approval before committing or starting the next phase.
 ```
+
+---
+
+## Prompt 19: 2026-12-13 14:53:14
+
+```text
+Create a reusable handoff skill called /handoff so that I can continue the development in a new session without losing any context. When I run this skill, review the current implementation, git status, completed phases, verification results, pending decisions, known issues and remaining time. Save the handoff in docs/handoff.md with the next steps and references to the relevant documentation.
+Make sure the handoff reflects the actual project state rather than assumptions. Keep CLAUDE.md updated with the handoff reference without duplicating existing documentation.Also provide a short prompt to resume the development in a new session. Do not commit anything or start the next phase without my approval.
+Run the handoff skill for the current session once it is created.
+```
+
+(IDE context attached to this prompt: the file src/DamageAssessment.Api/Common/RequestLimits.cs was open.)
+
+---
+
+## Prompt 20: 2026-12-13 14:59:15
+
+```text
+I approve removing the Consumes attribute to maintain our required order of checks. Make sure the OpenAPI contracts still reflect the expected JSON request body. I also approve BL-28. Invalid text that cannot be stored in PostgreSQL should return a field validation error instead of 500.
+Keep the handoff skill reusable across projects without duplicating existing skills or documentation.
+Also verify whether outbox event persistence is implemented for intake. If not, update the plan to include transactional outbox persistence for creation and status changes in Phase 5, while keeping the delivery mechanism in Phase 7.
+Update the relevant documentation, development log and handoff with these decisions. Do not commit anything or start Phase 5 yet.
+```
