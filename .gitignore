@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Local secrets / env
+.env
+*.local.json
+.claude/settings.local.json
+
+# Assignment PDF: kept locally, not tracked
+Technical Task Damage Assessment Intake Service.pdf
